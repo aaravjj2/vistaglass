@@ -127,8 +127,9 @@ not only filmed but inspectable.
   Principled BSDF carrying the art-directed base colour, roughness and metalness;
   glass becomes alpha-blended, practicals stay emissive, and only organic
   geometry gets per-vertex tonal variation.
-- **Compression** — Draco, quantised positions, no UVs or tangents: 179,599
-  triangles in 3.2 MB.
+- **Compression** — Draco, quantised positions, no UVs or tangents: 251,719
+  triangles drawn in 3.2 MB. The count is read back out of the written GLB, so
+  it includes the bevels applied at export.
 
 The viewer (`apps/web/src/components/ModelStage.tsx`) is a lazy-loaded three.js
 route. It adds orbit/zoom with damping, a starting architectural three-quarter

@@ -102,6 +102,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
   const [spin, setSpin] = useState(true);
   const [wire, setWire] = useState(false);
   const [mood, setMood] = useState<Mood>("dusk");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -125,7 +126,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(host.clientWidth || 960, host.clientHeight || 600, false);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = PALETTES.dusk.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -327,12 +328,14 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
     intersection.observe(host);
 
     let frame = 0;
-    const clock = new THREE.Clock();
+    let last = performance.now();
     const render = () => {
       if (contextLost) return;
       frame = requestAnimationFrame(render);
+      const now = performance.now();
+      const delta = Math.min(0.05, (now - last) / 1000);
+      last = now;
       if (!visible || document.hidden) return;
-      const delta = clock.getDelta();
       controls.update(delta);
       renderer.render(scene, camera);
     };
@@ -371,7 +374,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       if (canvas.parentElement === host) host.removeChild(canvas);
       handleRef.current = null;
     };
-  }, [src]);
+  }, [src, attempt]);
 
   useEffect(() => {
     wireRef.current = wire;
@@ -389,6 +392,12 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
 
   const reset = useCallback(() => {
     handleRef.current?.reset();
+  }, []);
+
+  const retry = useCallback(() => {
+    setStatus("loading");
+    setProgress(0);
+    setAttempt((value) => value + 1);
   }, []);
 
   return (
@@ -421,10 +430,14 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
               height={941}
             />
             <div className="model-stage__error-copy">
-              <p>The interactive model could not start in this browser.</p>
+              <p>The interactive model could not start.</p>
               <p className="model-stage__error-note">
-                WebGL is required to turn it. The estate page carries the same pavilion in stills.
+                It may be the connection or this browser&rsquo;s WebGL support. The estate page
+                carries the same pavilion in stills.
               </p>
+              <button type="button" className="model-chip model-chip--retry" onClick={retry}>
+                Try again
+              </button>
             </div>
           </div>
         )}

@@ -87,4 +87,31 @@ test.describe("model room", () => {
     );
     expect(overflow).toBeLessThanOrEqual(1);
   });
+
+  test("recovers from a lost WebGL context with Try again", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/model");
+    await expect(page.locator(".model-stage__canvas")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
+
+    const lost = await page.evaluate(() => {
+      const canvas = document.querySelector(".model-stage__canvas") as HTMLCanvasElement | null;
+      if (!canvas) return false;
+      const gl = (canvas.getContext("webgl2") || canvas.getContext("webgl")) as WebGL2RenderingContext | null;
+      const ext = gl?.getExtension("WEBGL_lose_context");
+      if (!ext) return false;
+      ext.loseContext();
+      return true;
+    });
+    test.skip(!lost, "WEBGL_lose_context is unavailable in this browser");
+
+    const retry = page.getByRole("button", { name: /try again/i });
+    await expect(retry).toBeVisible({ timeout: 10_000 });
+    await retry.click();
+
+    await expect(page.locator(".model-stage__error")).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.locator(".model-stage__canvas")).toBeVisible();
+  });
 });

@@ -90,8 +90,9 @@ export function EstatePage() {
                 </h2>
               </div>
               <p>
-                Turn the estate in three dimensions, or select a space from the index. Ceremony in
-                the pavilion, reception at the water, and the village waiting in the trees.
+                A spatial index of the estate, room by room: ceremony in the pavilion, reception at
+                the water, and the village waiting in the trees. To turn the building itself, open
+                the model room below.
               </p>
             </div>
 

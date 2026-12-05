@@ -333,6 +333,24 @@ def reduce_scene(max_tris: int) -> list[str]:
     return touched
 
 
+def glb_triangles(path: str) -> int:
+    """Count what the file actually draws, modifiers and all."""
+    with open(path, "rb") as handle:
+        data = handle.read()
+    json_length = int.from_bytes(data[12:16], "little")
+    doc = json.loads(data[20 : 20 + json_length].decode("utf-8"))
+    accessors = doc.get("accessors", [])
+    total = 0
+    for mesh in doc.get("meshes", []):
+        for primitive in mesh.get("primitives", []):
+            indices = primitive.get("indices")
+            if indices is not None:
+                total += accessors[indices]["count"] // 3
+            else:
+                total += accessors[primitive["attributes"]["POSITION"]]["count"] // 3
+    return total
+
+
 def export(out: str, scene) -> None:
     props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
     kwargs = {
@@ -392,10 +410,9 @@ def main() -> None:
     size = os.path.getsize(out)
 
     meshes = [o for o in estate.objects if o.type == "MESH"]
-    tris = 0
-    for obj in meshes:
-        obj.data.calc_loop_triangles()
-        tris += len(obj.data.loop_triangles)
+    # the exported file is the source of truth: bevels and other modifiers are
+    # applied during export, so the authored mesh count under-reports it
+    tris = glb_triangles(out)
 
     report = {
         "objects": len(meshes),

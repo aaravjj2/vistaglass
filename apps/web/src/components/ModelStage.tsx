@@ -95,6 +95,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
   const handleRef = useRef<StageHandle | null>(null);
   // the scene loads asynchronously; these mirror the latest UI state so a toggle
   // pressed before the GLB arrives is applied to the model, not lost
+  const spinRef = useRef(true);
   const wireRef = useRef(false);
   const moodRef = useRef<Mood>("dusk");
   const [status, setStatus] = useState<Status>("loading");
@@ -148,6 +149,9 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
     controls.minPolarAngle = 0.28;
     controls.maxPolarAngle = Math.PI / 2 - 0.045;
     controls.autoRotateSpeed = 0.55;
+    // a rebuilt scene starts from the current state, not the default: after a
+    // retry the pressed Auto-rotate chip must still turn the model
+    controls.autoRotate = spinRef.current;
     controls.update();
 
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -248,7 +252,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
         applyMood(moodRef.current);
       },
       (event) => {
-        if (event.total > 0) setProgress(Math.min(1, event.loaded / event.total));
+        if (!disposed && event.total > 0) setProgress(Math.min(1, event.loaded / event.total));
       },
       () => {
         if (!disposed) setStatus("error");
@@ -387,6 +391,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
   }, [mood]);
 
   useEffect(() => {
+    spinRef.current = spin;
     handleRef.current?.setSpin(spin);
   }, [spin]);
 

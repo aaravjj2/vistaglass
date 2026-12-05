@@ -90,10 +90,25 @@ test.describe("model room", () => {
 
   test("recovers from a lost WebGL context with Try again", async ({ page }) => {
     test.setTimeout(90_000);
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/model");
     await expect(page.locator(".model-stage__canvas")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
+
+    const isTurning = async () => {
+      const canvas = page.locator(".model-stage__canvas");
+      const first = await canvas.screenshot();
+      await page.waitForTimeout(700);
+      const second = await canvas.screenshot();
+      return Buffer.compare(first, second) !== 0;
+    };
+
+    // auto-rotate is on by default: prove the scene turns before the loss, so
+    // the retry has something visible to preserve
+    await expect(page.getByRole("button", { name: /auto-rotate/i })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(await isTurning()).toBe(true);
 
     const lost = await page.evaluate(() => {
       const canvas = document.querySelector(".model-stage__canvas") as HTMLCanvasElement | null;
@@ -113,5 +128,6 @@ test.describe("model room", () => {
     await expect(page.locator(".model-stage__error")).toHaveCount(0, { timeout: 30_000 });
     await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
     await expect(page.locator(".model-stage__canvas")).toBeVisible();
+    expect(await isTurning()).toBe(true);
   });
 });

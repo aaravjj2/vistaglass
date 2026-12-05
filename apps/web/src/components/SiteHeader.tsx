@@ -9,6 +9,7 @@ interface SiteHeaderProps {
 
 const navigation = [
   { to: "/estate", label: "The estate" },
+  { to: "/model", label: "The model" },
   { to: "/packages", label: "Packages" },
   { to: "/proposal", label: "Proposal studio" },
   { to: "/tour", label: "Plan a visit" },

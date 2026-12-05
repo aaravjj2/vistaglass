@@ -60,6 +60,12 @@ test("capture the arrival, estate, packages and proposal surfaces", async ({ pag
     fullPage: true,
   });
 
+  await page.goto("/model");
+  await expect(page.getByRole("heading", { name: /the whole estate/i })).toBeVisible();
+  await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: path.join(artifacts, "vistaglass-model-page.png") });
+
   await page.goto("/packages");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("The right package");
   await loadEveryImage(page);
@@ -105,6 +111,11 @@ test("capture the mobile arrival, estate and proposal surfaces", async ({ page }
   await page.locator(".rotunda").screenshot({
     path: path.join(artifacts, "vistaglass-estate-mobile.png"),
   });
+
+  await page.goto("/model");
+  await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: path.join(artifacts, "vistaglass-model-mobile.png") });
 
   await page.goto("/packages");
   await loadEveryImage(page);

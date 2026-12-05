@@ -1,8 +1,29 @@
 import { expect, test } from "@playwright/test";
 
+const filmRegion = (page: import("@playwright/test").Page) =>
+  page.getByRole("region", { name: /film introduction/i });
+
+// The arrival film is an introduction, never a gate: if it is on screen it must
+// offer a skip control, and one is enough to return to the hero.
+async function dismissIntro(page: import("@playwright/test").Page) {
+  const film = filmRegion(page);
+  try {
+    await film.waitFor({ state: "visible", timeout: 1_200 });
+  } catch {
+    return;
+  }
+  try {
+    await page.getByRole("button", { name: /skip introduction/i }).click({ timeout: 2_500 });
+  } catch {
+    // the overlay may have retired on its own (media error or hard ceiling)
+  }
+  await expect(film).toBeHidden({ timeout: 5_000 });
+}
+
 test.describe("Vistaglass arrival experience", () => {
   test("opens with the estate hero and reaches the proposal studio", async ({ page }) => {
     await page.goto("/");
+    await dismissIntro(page);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "A lakeside estate",
     );
@@ -17,6 +38,23 @@ test.describe("Vistaglass arrival experience", () => {
     await expect(page.getByRole("heading", { name: /a considered estimate/i })).toBeVisible();
     await expect(page.getByTestId("proposal-total")).toContainText("$34,365.20");
     await expect(page.getByTestId("proposal-total")).toContainText("$34,532.64");
+  });
+
+  test("introduces the estate film once, skippably, and never replays it", async ({ page }) => {
+    await page.goto("/");
+    const film = filmRegion(page);
+    // Either the film is running and offers a skip, or it has already fallen
+    // back to the hero. Both are acceptable; a blocking gate is not.
+    if (await film.isVisible().catch(() => false)) {
+      await expect(page.getByRole("button", { name: /skip introduction/i })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(film).toBeHidden({ timeout: 5_000 });
+    }
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    await page.goto("/estate");
+    await page.goto("/");
+    await expect(filmRegion(page)).toHaveCount(0);
   });
 
   test("recalculates live and pivots from Saturday to Friday", async ({ page }) => {
@@ -105,6 +143,7 @@ test.describe("Vistaglass arrival experience", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const route of ["/", "/estate", "/packages", "/proposal", "/tour"]) {
       await page.goto(route);
+      await dismissIntro(page);
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,

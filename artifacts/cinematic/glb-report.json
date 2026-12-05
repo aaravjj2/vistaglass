@@ -1,0 +1,34 @@
+{
+  "objects": 664,
+  "triangles": 179936,
+  "materials": 33,
+  "bytes": 3434104,
+  "megabytes": 3.28,
+  "decimated": [
+    "PlanterShrub-4.6:544->170",
+    "PlanterShrub4.6:544->170",
+    "Terrain:20063->4412",
+    "Reed0:44->16",
+    "Reed1:44->16",
+    "Reed2:44->16",
+    "Grass0:64->24",
+    "Grass1:64->24",
+    "Grass2:64->24",
+    "Reed0.001:44->12",
+    "Reed1.001:44->12",
+    "Reed2.001:44->12"
+  ],
+  "seconds": 2.1,
+  "bounds": {
+    "min": [
+      -78.0,
+      -78.0,
+      -2.22
+    ],
+    "max": [
+      78.0,
+      78.0,
+      15.26
+    ]
+  }
+}

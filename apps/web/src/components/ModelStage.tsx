@@ -1,0 +1,420 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+type Mood = "dusk" | "day";
+type Status = "loading" | "ready" | "error";
+
+interface Palette {
+  sky: [string, string, string];
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
+  sunColor: string;
+  sunIntensity: number;
+  sunPosition: [number, number, number];
+  fillColor: string;
+  fillIntensity: number;
+  fillPosition: [number, number, number];
+  fog: string;
+  fogNear: number;
+  fogFar: number;
+  exposure: number;
+}
+
+const PALETTES: Record<Mood, Palette> = {
+  dusk: {
+    sky: ["#1b2836", "#6d7d8f", "#c68a5c"],
+    hemiSky: "#9dc0e4",
+    hemiGround: "#191510",
+    hemiIntensity: 0.5,
+    sunColor: "#ffb27a",
+    sunIntensity: 2.3,
+    sunPosition: [30, 24, 32],
+    fillColor: "#7196c2",
+    fillIntensity: 0.55,
+    fillPosition: [-28, 14, -30],
+    fog: "#1b2836",
+    fogNear: 120,
+    fogFar: 320,
+    exposure: 1.08,
+  },
+  day: {
+    sky: ["#a8c6e0", "#d8e4ea", "#c9bfa8"],
+    hemiSky: "#dceaf6",
+    hemiGround: "#4d4838",
+    hemiIntensity: 0.8,
+    sunColor: "#fff3d8",
+    sunIntensity: 2.6,
+    sunPosition: [42, 48, 24],
+    fillColor: "#b9d2e8",
+    fillIntensity: 0.45,
+    fillPosition: [-34, 20, -28],
+    fog: "#c3d4df",
+    fogNear: 170,
+    fogFar: 460,
+    exposure: 0.95,
+  },
+};
+
+const TARGET = new THREE.Vector3(0, 3.4, 0);
+const START = new THREE.Vector3(33, 18.5, 45);
+const MIN_RADIUS = 11;
+const MAX_RADIUS = 135;
+
+function gradientEnvironment(palette: Palette) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 256;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  const gradient = context.createLinearGradient(0, 0, 0, 256);
+  gradient.addColorStop(0, palette.sky[0]);
+  gradient.addColorStop(0.52, palette.sky[1]);
+  gradient.addColorStop(0.62, palette.sky[2]);
+  gradient.addColorStop(1, palette.hemiGround);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 256);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+interface StageHandle {
+  setSpin: (value: boolean) => void;
+  setWire: (value: boolean) => void;
+  setMood: (value: Mood) => void;
+  reset: () => void;
+}
+
+export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: string }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<StageHandle | null>(null);
+  const [status, setStatus] = useState<Status>("loading");
+  const [progress, setProgress] = useState(0);
+  const [spin, setSpin] = useState(true);
+  const [wire, setWire] = useState(false);
+  const [mood, setMood] = useState<Mood>("dusk");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSpin(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    } catch {
+      setStatus("error");
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(host.clientWidth || 960, host.clientHeight || 600, false);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = PALETTES.dusk.exposure;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.className = "model-stage__canvas";
+    renderer.domElement.setAttribute("aria-hidden", "true");
+    host.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, 16 / 10, 0.4, 900);
+    camera.position.copy(START);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.enablePan = false;
+    controls.minDistance = MIN_RADIUS;
+    controls.maxDistance = MAX_RADIUS;
+    controls.minPolarAngle = 0.28;
+    controls.maxPolarAngle = Math.PI / 2 - 0.045;
+    controls.autoRotateSpeed = 0.55;
+    controls.update();
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    let environmentTexture: THREE.Texture | null = null;
+    let environmentTarget: THREE.Texture | null = null;
+
+    const hemi = new THREE.HemisphereLight(PALETTES.dusk.hemiSky, PALETTES.dusk.hemiGround, PALETTES.dusk.hemiIntensity);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(PALETTES.dusk.sunColor, PALETTES.dusk.sunIntensity);
+    sun.position.set(...PALETTES.dusk.sunPosition);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -46;
+    sun.shadow.camera.right = 46;
+    sun.shadow.camera.top = 46;
+    sun.shadow.camera.bottom = -46;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 220;
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.03;
+    scene.add(sun);
+
+    const fill = new THREE.DirectionalLight(PALETTES.dusk.fillColor, PALETTES.dusk.fillIntensity);
+    fill.position.set(...PALETTES.dusk.fillPosition);
+    scene.add(fill);
+
+    scene.fog = new THREE.Fog(PALETTES.dusk.fog, PALETTES.dusk.fogNear, PALETTES.dusk.fogFar);
+
+    const applyMood = (next: Mood) => {
+      const palette = PALETTES[next];
+      hemi.color.set(palette.hemiSky);
+      hemi.groundColor.set(palette.hemiGround);
+      hemi.intensity = palette.hemiIntensity;
+      sun.color.set(palette.sunColor);
+      sun.intensity = palette.sunIntensity;
+      sun.position.set(...palette.sunPosition);
+      fill.color.set(palette.fillColor);
+      fill.intensity = palette.fillIntensity;
+      fill.position.set(...palette.fillPosition);
+      (scene.fog as THREE.Fog).color.set(palette.fog);
+      (scene.fog as THREE.Fog).near = palette.fogNear;
+      (scene.fog as THREE.Fog).far = palette.fogFar;
+      renderer.toneMappingExposure = palette.exposure;
+
+      const gradient = gradientEnvironment(palette);
+      if (gradient) {
+        environmentTexture?.dispose();
+        environmentTarget?.dispose();
+        environmentTarget = pmrem.fromEquirectangular(gradient).texture;
+        scene.environment = environmentTarget;
+        environmentTexture = gradient;
+      }
+    };
+    applyMood("dusk");
+
+    const meshes: THREE.Mesh[] = [];
+    const materials = new Set<THREE.Material>();
+
+    const loader = new GLTFLoader();
+    const draco = new DRACOLoader();
+    draco.setDecoderPath("/draco/");
+    loader.setDRACOLoader(draco);
+
+    let disposed = false;
+    loader.load(
+      src,
+      (gltf) => {
+        if (disposed) return;
+        const root = gltf.scene;
+        root.traverse((node) => {
+          if (!(node instanceof THREE.Mesh)) return;
+          meshes.push(node);
+          node.castShadow = true;
+          node.receiveShadow = true;
+          const list = Array.isArray(node.material) ? node.material : [node.material];
+          for (const material of list) {
+            if (material instanceof THREE.MeshStandardMaterial) {
+              material.envMapIntensity = mood === "day" ? 0.9 : 0.6;
+            }
+            materials.add(material);
+          }
+        });
+        scene.add(root);
+        setStatus("ready");
+      },
+      (event) => {
+        if (event.total > 0) setProgress(Math.min(1, event.loaded / event.total));
+      },
+      () => {
+        if (!disposed) setStatus("error");
+      },
+    );
+
+    const onStart = () => setSpin(false);
+    controls.addEventListener("start", onStart);
+
+    const onKey = (event: KeyboardEvent) => {
+      const offset = camera.position.clone().sub(controls.target);
+      const spherical = new THREE.Spherical().setFromVector3(offset);
+      let handled = true;
+      switch (event.key) {
+        case "ArrowLeft":
+          spherical.theta -= 0.12;
+          break;
+        case "ArrowRight":
+          spherical.theta += 0.12;
+          break;
+        case "ArrowUp":
+          spherical.phi = Math.max(controls.minPolarAngle, spherical.phi - 0.08);
+          break;
+        case "ArrowDown":
+          spherical.phi = Math.min(controls.maxPolarAngle, spherical.phi + 0.08);
+          break;
+        case "+":
+        case "=":
+          spherical.radius = Math.max(MIN_RADIUS, spherical.radius * 0.92);
+          break;
+        case "-":
+        case "_":
+          spherical.radius = Math.min(MAX_RADIUS, spherical.radius * 1.08);
+          break;
+        default:
+          handled = false;
+      }
+      if (!handled) return;
+      event.preventDefault();
+      setSpin(false);
+      offset.setFromSpherical(spherical);
+      camera.position.copy(controls.target).add(offset);
+      camera.lookAt(controls.target);
+      controls.update();
+    };
+    host.addEventListener("keydown", onKey);
+
+    const resize = () => {
+      const width = host.clientWidth;
+      const height = host.clientHeight;
+      if (!width || !height) return;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    };
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(host);
+    resize();
+
+    let visible = true;
+    const intersection = new IntersectionObserver(
+      (entries) => {
+        visible = entries.some((entry) => entry.isIntersecting);
+      },
+      { threshold: 0.05 },
+    );
+    intersection.observe(host);
+
+    let frame = 0;
+    const clock = new THREE.Clock();
+    const render = () => {
+      frame = requestAnimationFrame(render);
+      if (!visible || document.hidden) return;
+      const delta = clock.getDelta();
+      controls.update(delta);
+      renderer.render(scene, camera);
+    };
+    render();
+
+    handleRef.current = {
+      setSpin: (value) => {
+        controls.autoRotate = value;
+      },
+      setWire: (value) => {
+        for (const material of materials) {
+          if ("wireframe" in material) {
+            (material as THREE.MeshStandardMaterial).wireframe = value;
+          }
+        }
+      },
+      setMood: applyMood,
+      reset: () => {
+        camera.position.copy(START);
+        controls.target.copy(TARGET);
+        controls.update();
+      },
+    };
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+      intersection.disconnect();
+      controls.removeEventListener("start", onStart);
+      host.removeEventListener("keydown", onKey);
+      controls.dispose();
+      for (const mesh of meshes) {
+        mesh.geometry.dispose();
+      }
+      for (const material of materials) {
+        material.dispose();
+      }
+      environmentTexture?.dispose();
+      environmentTarget?.dispose();
+      pmrem.dispose();
+      renderer.dispose();
+      if (renderer.domElement.parentElement === host) {
+        host.removeChild(renderer.domElement);
+      }
+      handleRef.current = null;
+    };
+    // three.js owns this scene for the lifetime of the component
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+
+  useEffect(() => {
+    handleRef.current?.setSpin(spin);
+  }, [spin]);
+
+  useEffect(() => {
+    handleRef.current?.setWire(wire);
+  }, [wire]);
+
+  useEffect(() => {
+    handleRef.current?.setMood(mood);
+  }, [mood]);
+
+  const reset = useCallback(() => {
+    handleRef.current?.reset();
+  }, []);
+
+  return (
+    <div className="model-stage" data-mood={mood}>
+      <div
+        className="model-stage__viewport"
+        ref={hostRef}
+        tabIndex={0}
+        role="img"
+        aria-label="Interactive three-dimensional model of the Glass Pavilion, its terrace, the lakeside and the surrounding forest. Drag to orbit, scroll to zoom, or use the arrow keys."
+      >
+        {status === "loading" && (
+          <div className="model-stage__loader" role="status" aria-live="polite">
+            <span className="model-stage__loader-label">Assembling the model</span>
+            <span className="model-stage__bar" aria-hidden="true">
+              <span style={{ transform: `scaleX(${Math.max(0.04, progress)})` }} />
+            </span>
+            <span className="model-stage__loader-value">{Math.round(progress * 100)}%</span>
+          </div>
+        )}
+        {status === "error" && (
+          <div className="model-stage__error" role="alert">
+            <p>The 3D model could not load in this browser.</p>
+            <p className="model-stage__error-note">The estate stills below carry the same architecture.</p>
+          </div>
+        )}
+      </div>
+
+      <div className="model-stage__bar-ui">
+        <div className="model-stage__controls" role="group" aria-label="Model controls">
+          <button type="button" className="model-chip" aria-pressed={spin} onClick={() => setSpin((v) => !v)}>
+            Auto-rotate
+          </button>
+          <button type="button" className="model-chip" aria-pressed={mood === "day"} onClick={() => setMood(mood === "dusk" ? "day" : "dusk")}>
+            {mood === "dusk" ? "Daylight" : "Dusk"}
+          </button>
+          <button type="button" className="model-chip" aria-pressed={wire} onClick={() => setWire((v) => !v)}>
+            Wireframe
+          </button>
+          <button type="button" className="model-chip" onClick={reset}>
+            Reset view
+          </button>
+        </div>
+        <p className="model-stage__hint">Drag to orbit · scroll to zoom · arrow keys to turn</p>
+      </div>
+    </div>
+  );
+}

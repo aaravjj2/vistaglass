@@ -1,10 +1,15 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { EstatePage } from "./pages/EstatePage.js";
 import { LandingPage } from "./pages/LandingPage.js";
 import { PackagesPage } from "./pages/PackagesPage.js";
 import { ProposalPage } from "./pages/ProposalPage.js";
 import { TourPage } from "./pages/TourPage.js";
+
+// three.js is only needed in the model room, so it stays out of the main bundle
+const ModelPage = lazy(() =>
+  import("./pages/ModelPage.js").then((module) => ({ default: module.ModelPage })),
+);
 
 function ScrollManager() {
   const location = useLocation();
@@ -33,6 +38,20 @@ export function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/estate" element={<EstatePage />} />
+        <Route
+          path="/model"
+          element={
+            <Suspense
+              fallback={
+                <p className="route-loading" role="status">
+                  Opening the model room
+                </p>
+              }
+            >
+              <ModelPage />
+            </Suspense>
+          }
+        />
         <Route path="/packages" element={<PackagesPage />} />
         <Route path="/proposal" element={<ProposalPage />} />
         <Route path="/tour" element={<TourPage />} />

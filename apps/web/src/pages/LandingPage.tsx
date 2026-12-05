@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowIcon } from "../components/Brand.js";
+import { CinematicArrival } from "../components/CinematicArrival.js";
 import { Concierge } from "../components/Concierge.js";
 import { SiteFooter } from "../components/SiteFooter.js";
 import { SiteHeader } from "../components/SiteHeader.js";
@@ -70,6 +71,7 @@ const spaces = [
 export function LandingPage() {
   return (
     <>
+      <CinematicArrival />
       <SiteHeader overlay />
       <main id="main">
         <section className="hero" aria-labelledby="hero-title">
@@ -230,8 +232,8 @@ export function LandingPage() {
               The same glass, the same trees. After sunset the estate becomes a lantern, the lake
               turns to ink, and the evening has somewhere to go.
             </p>
-            <Link className="text-link text-link--light" to="/estate">
-              Walk the estate in three dimensions
+            <Link className="text-link text-link--light" to="/model">
+              Turn the estate in three dimensions
             </Link>
           </div>
           <div className="cinema__meta">

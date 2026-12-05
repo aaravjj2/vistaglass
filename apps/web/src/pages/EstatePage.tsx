@@ -96,6 +96,12 @@ export function EstatePage() {
             </div>
 
             <SpatialRotunda />
+            <div className="spatial-section__model-link">
+              <Link className="text-link" to="/model">
+                Turn the full pavilion model
+                <ArrowIcon />
+              </Link>
+            </div>
             <p className="section-note">{CONCEPT_NOTE}</p>
           </div>
         </section>

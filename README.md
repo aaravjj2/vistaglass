@@ -37,7 +37,8 @@ Then open **http://127.0.0.1:4000** — the API serves the built web app and the
 
 ## What is implemented
 
-- **Cinematic arrival** at `/` with a slow hero dolly, film grain, scroll cue and a dusk editorial chapter built from the actual estate imagery.
+- **The model room** at `/model`: the pavilion itself — a Draco-compressed GLB exported from the cinematic Blender scene and drawn with three.js, with orbit, zoom, dusk/daylight, wireframe and keyboard control.
+- **Cinematic arrival** at `/`: a 12-second Blender-rendered estate film ("The Estate Revealed") that opens the page once per session, is skippable from the first frame, never blocks loading, and falls back to the poster under `prefers-reduced-motion`. Beneath it, the hero, film grain, scroll cue and dusk editorial chapter.
 - **Guided concierge** on the arrival page: occasion → guests → service style → date, then a real server-fetched estimate and a handoff into the proposal.
 - **Estate experience** at `/estate` with the estate narrative, atmosphere facts, a dependency-free **3D spatial rotunda** (drag, arrow keys, index and prev/next controls) and overnight accommodation.
 - **Package explorer** at `/packages`: all six published packages, up to three selected side by side, a comparison table and proposal handoff.
@@ -70,7 +71,7 @@ Shared domain contracts + pricing (packages/domain)
 
 The API is the only place that calls `calculateQuote`. The frontend imports **types only** from `@vistaglass/domain`, keeping the financial boundary explicit.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PRICING.md](docs/PRICING.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PRICING.md](docs/PRICING.md) and [docs/CINEMATIC.md](docs/CINEMATIC.md).
 
 ## Commands
 

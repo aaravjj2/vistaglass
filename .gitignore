@@ -65,6 +65,18 @@ blender-temp-*
 artifacts/**/frames/
 artifacts/**/render-temp/
 artifacts/**/appdata/
+artifacts/cinematic/test*/
+artifacts/cinematic/skyprobe/
+artifacts/cinematic/timing/
+artifacts/cinematic/maquette-test/
+
+# ---------- superseded round-03 diagnostics (kept on disk, not shipped) ----------
+artifacts/blender-recovery/diag*.py
+artifacts/blender-recovery/diag*.png
+artifacts/blender-recovery/api_probe.py
+artifacts/blender-recovery/build_estate.py
+artifacts/blender-recovery/vistaglass-estate.blend
+artifacts/blender-recovery/stills/
 
 # ---------- playwright ----------
 test-results/

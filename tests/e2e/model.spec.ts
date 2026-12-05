@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import path from "node:path";
 
-const artifacts = path.resolve("artifacts");
+const artifacts = path.resolve(process.env.VG_REVIEW_ARTIFACTS ?? "artifacts");
 
 test.describe("model room", () => {
   test("loads the pavilion model and drives every control", async ({ page }) => {
@@ -30,6 +30,7 @@ test.describe("model room", () => {
     expect(size.width).toBeGreaterThan(400);
     expect(size.height).toBeGreaterThan(300);
 
+    await page.getByText("Orbit and lighting controls", { exact: true }).click();
     // reduced motion keeps auto-rotate off
     const rotate = page.getByRole("button", { name: /auto-rotate/i });
     await expect(rotate).toHaveAttribute("aria-pressed", "false");
@@ -102,6 +103,7 @@ test.describe("model room", () => {
       return Buffer.compare(first, second) !== 0;
     };
 
+    await page.getByText("Orbit and lighting controls", { exact: true }).click();
     // auto-rotate is on by default: prove the scene turns before the loss, so
     // the retry has something visible to preserve
     await expect(page.getByRole("button", { name: /auto-rotate/i })).toHaveAttribute(

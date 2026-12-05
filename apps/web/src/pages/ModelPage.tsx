@@ -10,22 +10,17 @@ const NOTES = [
   {
     label: "Structure",
     detail:
-      "A bronze grid at 2.25 metre bays carries the glazed nave, its rafters, purlins and ridge. Every post, transom and pane in the model is the geometry the renderer used.",
+      "Bronze ribs repeat at 2.25-metre intervals and leave the ceremony aisle open from entrance to gable.",
   },
   {
     label: "Glazing",
     detail:
-      "Architectural glass with a low-iron tint. In the browser it is simplified to a single transparent surface so the interior stays legible while you orbit.",
+      "The lightly tinted roof admits a broad wash of daylight, while the glazed gables frame the trees at either end of the nave.",
   },
   {
-    label: "Landscape",
+    label: "Terrace",
     detail:
-      "Terrain, shoreline, terrace, reeds and the nearest firs are kept; the far forest is thinned and decimated so the whole estate arrives in about two megabytes.",
-  },
-  {
-    label: "Presentation",
-    detail:
-      "Two lighting states — the dusk the film is graded in, and a flat daylight for reading the plan. Wireframe shows the triangle structure of the same mesh.",
+      "The paved terrace is a threshold between the enclosed ceremony room and the open lakeside grounds.",
   },
 ];
 
@@ -38,14 +33,13 @@ export function ModelPage() {
         <section className="model-intro" aria-labelledby="model-title">
           <p className="eyebrow">The model room</p>
           <h1 id="model-title">
-            The whole estate,
+            The whole estate
             <br />
-            <em>in your hands.</em>
+            <em>begins here.</em>
           </h1>
           <p className="model-lede">
-            Not a photograph, and not a walkthrough video. This is the pavilion itself — the same
-            Blender geometry that lights the estate film — streamed into the page as a model you can
-            turn, tilt and inspect.
+            Start at the terrace, look along the bronze ridge, then follow the aisle to the far
+            gable. Choose a viewpoint or turn the pavilion yourself.
           </p>
         </section>
 
@@ -55,25 +49,25 @@ export function ModelPage() {
           </h2>
           <ModelStage />
           <div className="model-caption">
-            <span>251,719 triangles · 661 objects · 3.2 MB</span>
-            <span>Built in Blender 5.2 · drawn with three.js</span>
+            <span>The Glass Pavilion · Architectural model</span>
+            <span>Table Rock Lake, Missouri</span>
           </div>
         </section>
         </div>
 
         <section className="model-notes page-shell" aria-labelledby="model-notes-title">
           <div className="model-notes__head">
-            <p className="eyebrow">What you are looking at</p>
+            <p className="eyebrow">The Glass Pavilion</p>
             <h2 id="model-notes-title">
-              An architectural model,
+              A room made
               <br />
-              <em>not an illustration.</em>
+              <em>of light.</em>
             </h2>
           </div>
           <div className="model-notes__body">
             <p className="standfirst">
-              The estate was built once, in code, at full scale. The film, the stills and this model
-              are three views of that single scene.
+              The pavilion is the ceremony room and the estate’s indoor rain plan. The same view
+              down the aisle carries through to the grounds beyond the glass.
             </p>
             <dl className="model-notes__list">
               {NOTES.map((note) => (

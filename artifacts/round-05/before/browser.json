@@ -1,0 +1,122 @@
+[
+  {
+    "device": "desktop",
+    "name": "home",
+    "errors": [],
+    "width": 1440,
+    "viewport": 1440,
+    "bytes": 8254328,
+    "domContentLoadedMs": 114,
+    "images": []
+  },
+  {
+    "device": "desktop",
+    "name": "estate",
+    "errors": [],
+    "width": 1440,
+    "viewport": 1440,
+    "bytes": 10800,
+    "domContentLoadedMs": 34,
+    "images": []
+  },
+  {
+    "device": "desktop",
+    "name": "packages",
+    "errors": [],
+    "width": 1440,
+    "viewport": 1440,
+    "bytes": 15934,
+    "domContentLoadedMs": 35,
+    "images": []
+  },
+  {
+    "device": "desktop",
+    "name": "proposal",
+    "errors": [],
+    "width": 1440,
+    "viewport": 1440,
+    "bytes": 28050,
+    "domContentLoadedMs": 49,
+    "images": []
+  },
+  {
+    "device": "desktop",
+    "name": "tour",
+    "errors": [],
+    "width": 1440,
+    "viewport": 1440,
+    "bytes": 14434,
+    "domContentLoadedMs": 44,
+    "images": []
+  },
+  {
+    "device": "desktop",
+    "name": "model",
+    "errors": [],
+    "width": 1440,
+    "viewport": 1440,
+    "bytes": 10404988,
+    "domContentLoadedMs": 41,
+    "images": []
+  },
+  {
+    "device": "mobile",
+    "name": "home",
+    "errors": [],
+    "width": 390,
+    "viewport": 390,
+    "bytes": 8254328,
+    "domContentLoadedMs": 124,
+    "images": []
+  },
+  {
+    "device": "mobile",
+    "name": "estate",
+    "errors": [],
+    "width": 390,
+    "viewport": 390,
+    "bytes": 10800,
+    "domContentLoadedMs": 51,
+    "images": []
+  },
+  {
+    "device": "mobile",
+    "name": "packages",
+    "errors": [],
+    "width": 390,
+    "viewport": 390,
+    "bytes": 15934,
+    "domContentLoadedMs": 39,
+    "images": []
+  },
+  {
+    "device": "mobile",
+    "name": "proposal",
+    "errors": [],
+    "width": 390,
+    "viewport": 390,
+    "bytes": 28050,
+    "domContentLoadedMs": 45,
+    "images": []
+  },
+  {
+    "device": "mobile",
+    "name": "tour",
+    "errors": [],
+    "width": 390,
+    "viewport": 390,
+    "bytes": 14434,
+    "domContentLoadedMs": 31,
+    "images": []
+  },
+  {
+    "device": "mobile",
+    "name": "model",
+    "errors": [],
+    "width": 390,
+    "viewport": 390,
+    "bytes": 10404988,
+    "domContentLoadedMs": 30,
+    "images": []
+  }
+]

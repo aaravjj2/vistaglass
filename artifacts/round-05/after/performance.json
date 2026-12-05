@@ -1,0 +1,186 @@
+{
+  "target": "http://127.0.0.1:4175",
+  "conditions": "Production build. Localhost. Chrome headless. One fresh cache context per route. No CPU or network throttling. Reduced motion. Mobile viewport and touch emulation. SwiftShader for WebGL.",
+  "measurements": [
+    {
+      "device": "desktop",
+      "route": "/",
+      "transferBytes": 1564764,
+      "fcpMs": 996,
+      "lcpMs": 1184,
+      "cls": 0,
+      "domContentLoadedMs": 97,
+      "resources": 10
+    },
+    {
+      "device": "desktop",
+      "route": "/estate",
+      "transferBytes": 2833843,
+      "fcpMs": 348,
+      "lcpMs": 348,
+      "cls": 0,
+      "domContentLoadedMs": 81,
+      "resources": 12
+    },
+    {
+      "device": "desktop",
+      "route": "/packages",
+      "transferBytes": 1643064,
+      "fcpMs": 228,
+      "lcpMs": 412,
+      "cls": 0,
+      "domContentLoadedMs": 90,
+      "resources": 10
+    },
+    {
+      "device": "desktop",
+      "route": "/proposal",
+      "transferBytes": 870912,
+      "fcpMs": 204,
+      "lcpMs": 204,
+      "cls": 0.013,
+      "domContentLoadedMs": 56,
+      "resources": 11
+    },
+    {
+      "device": "desktop",
+      "route": "/tour",
+      "transferBytes": 832168,
+      "fcpMs": 188,
+      "lcpMs": 220,
+      "cls": 0,
+      "domContentLoadedMs": 71,
+      "resources": 7
+    },
+    {
+      "device": "desktop",
+      "route": "/model",
+      "transferBytes": 2005871,
+      "fcpMs": 92,
+      "lcpMs": 572,
+      "cls": 0,
+      "domContentLoadedMs": 51,
+      "resources": 10
+    },
+    {
+      "device": "tablet",
+      "route": "/",
+      "transferBytes": 1564764,
+      "fcpMs": 168,
+      "lcpMs": 192,
+      "cls": 0,
+      "domContentLoadedMs": 64,
+      "resources": 10
+    },
+    {
+      "device": "tablet",
+      "route": "/estate",
+      "transferBytes": 2833843,
+      "fcpMs": 204,
+      "lcpMs": 244,
+      "cls": 0,
+      "domContentLoadedMs": 89,
+      "resources": 12
+    },
+    {
+      "device": "tablet",
+      "route": "/packages",
+      "transferBytes": 1322993,
+      "fcpMs": 192,
+      "lcpMs": 236,
+      "cls": 0,
+      "domContentLoadedMs": 76,
+      "resources": 9
+    },
+    {
+      "device": "tablet",
+      "route": "/proposal",
+      "transferBytes": 870912,
+      "fcpMs": 128,
+      "lcpMs": 128,
+      "cls": 0.007,
+      "domContentLoadedMs": 62,
+      "resources": 11
+    },
+    {
+      "device": "tablet",
+      "route": "/tour",
+      "transferBytes": 832168,
+      "fcpMs": 136,
+      "lcpMs": 136,
+      "cls": 0,
+      "domContentLoadedMs": 50,
+      "resources": 7
+    },
+    {
+      "device": "tablet",
+      "route": "/model",
+      "transferBytes": 2005871,
+      "fcpMs": 96,
+      "lcpMs": 412,
+      "cls": 0,
+      "domContentLoadedMs": 52,
+      "resources": 10
+    },
+    {
+      "device": "mobile",
+      "route": "/",
+      "transferBytes": 1545412,
+      "fcpMs": 172,
+      "lcpMs": 188,
+      "cls": 0,
+      "domContentLoadedMs": 54,
+      "resources": 9
+    },
+    {
+      "device": "mobile",
+      "route": "/estate",
+      "transferBytes": 853162,
+      "fcpMs": 132,
+      "lcpMs": 152,
+      "cls": 0,
+      "domContentLoadedMs": 52,
+      "resources": 6
+    },
+    {
+      "device": "mobile",
+      "route": "/packages",
+      "transferBytes": 1028050,
+      "fcpMs": 104,
+      "lcpMs": 120,
+      "cls": 0,
+      "domContentLoadedMs": 47,
+      "resources": 8
+    },
+    {
+      "device": "mobile",
+      "route": "/proposal",
+      "transferBytes": 870912,
+      "fcpMs": 100,
+      "lcpMs": 100,
+      "cls": 0,
+      "domContentLoadedMs": 49,
+      "resources": 11
+    },
+    {
+      "device": "mobile",
+      "route": "/tour",
+      "transferBytes": 832168,
+      "fcpMs": 108,
+      "lcpMs": 136,
+      "cls": 0,
+      "domContentLoadedMs": 48,
+      "resources": 7
+    },
+    {
+      "device": "mobile",
+      "route": "/model",
+      "transferBytes": 2005871,
+      "fcpMs": 80,
+      "lcpMs": 400,
+      "cls": 0,
+      "domContentLoadedMs": 53,
+      "resources": 10
+    }
+  ]
+}

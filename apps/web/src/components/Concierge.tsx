@@ -246,43 +246,24 @@ export function Concierge() {
       <div className="concierge-section__intro">
         <p className="eyebrow">The concierge</p>
         <h2 id="concierge-title">
-          A considered beginning,
+          What kind of day
           <br />
-          <em>one question at a time.</em>
+          <em>are you planning?</em>
         </h2>
         <p className="concierge-section__lede">
-          Tell us what you are imagining. The concierge narrows the six published packages, then asks
-          the pricing core for a real planning estimate — never a made-up number.
+          Find a collection that fits your celebration and see a planning estimate for your date and guest count.
         </p>
         <div className="concierge-section__image">
-          <EstateImage
-            name="glass-chapel"
-            alt="Glass chapel interior with floor-to-ceiling glass walls, wooden pews and warm ambient light."
-            width={1672}
-            height={941}
-            sizes="(max-width: 980px) 100vw, 42vw"
-          />
-          <span>Rain backup, The Glass Pavilion</span>
+          <EstateImage name="lakeside-bungalow" alt="A private bungalow overlooking the lake at dusk."
+            width={1672} height={941} sizes="(max-width: 980px) 100vw, 42vw" />
+          <span>Overnight by the lake</span>
         </div>
-        <dl className="concierge-section__facts">
-          <div>
-            <dt>No account</dt>
-            <dd>Begin without a form</dd>
-          </div>
-          <div>
-            <dt>No pressure</dt>
-            <dd>Planning estimate only</dd>
-          </div>
-        </dl>
       </div>
 
       <div className="concierge" aria-label="Guided proposal concierge">
         <div className="concierge__head">
           <div>
-            <span className="concierge__status">
-              <span aria-hidden="true" /> Guided concierge
-            </span>
-            <p>Guided questions, or ask your own · live pricing</p>
+            <p>Wedding concierge</p>
           </div>
           <button type="button" className="text-button" onClick={reset}>
             Start over

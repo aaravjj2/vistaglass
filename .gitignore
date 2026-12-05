@@ -112,4 +112,12 @@ pnpm-debug.log*
 
 # ---------- misc ----------
 artifacts/*.zip
+artifacts/round-05/after/interactions/
+artifacts/round-05/studies/pass-one/*
+!artifacts/round-05/studies/pass-one/desktop-home.jpg
+!artifacts/round-05/studies/pass-one/mobile-home.jpg
+artifacts/round-05/studies/pass-two/*
+!artifacts/round-05/studies/pass-two/desktop-model.jpg
+!artifacts/round-05/studies/pass-two/mobile-proposal.jpg
+*.local.cjs
 *.local

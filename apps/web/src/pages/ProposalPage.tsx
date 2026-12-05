@@ -150,7 +150,10 @@ export function ProposalPage() {
   const location = useLocation();
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [form, setForm] = useState<QuoteRequest>(FLAGSHIP);
+  const [form, setForm] = useState<QuoteRequest>(() => ({
+    ...FLAGSHIP,
+    ...parseProposalQuery(location.search),
+  }));
   const [quote, setQuote] = useState<QuoteResult | null>(null);
   const [comparison, setComparison] = useState<QuoteResult | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
@@ -312,7 +315,7 @@ export function ProposalPage() {
   }
 
   function scrollToLedger() {
-    document.getElementById("proposal-ledger")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("proposal-ledger")?.scrollIntoView({ block: "start" });
   }
 
   const comparisonDifference =
@@ -353,16 +356,20 @@ export function ProposalPage() {
             </h1>
           </div>
           <div className="dl-intro__aside">
-            <p>
-              Choose the package and the day, then read the estimate in the order the day unfolds.
-              Every figure comes from the estate's deterministic pricing core.
-            </p>
+            <div className="dl-intro__investment">
+              <p className="dl-kicker">Estimated investment</p>
+              <strong>{quote
+                ? `${quote.isStartingAt ? "From " : ""}${formatMoneyRange(quote.totalLowCents, quote.totalHighCents)}`
+                : "—"}</strong>
+              <a className="text-link" href="#proposal-ledger">View the itemized proposal</a>
+            </div>
+            <p className="dl-intro__instructions">Choose your collection, date and guest count to revise the estimate.</p>
             <div className="dl-intro__meta">
               <span className="studio-intro__version">
-                {catalog ? `Pricing ${catalog.pricingVersion}` : "Connecting to pricing core…"}
+                {catalog ? `Rates · ${catalog.pricingVersion}` : "Loading published rates…"}
               </span>
               <button type="button" className="text-button" onClick={resetProposal}>
-                Reset flagship
+                Reset proposal
               </button>
             </div>
           </div>
@@ -388,13 +395,9 @@ export function ProposalPage() {
                 <span className="dl-package__price">{pkg.pricingSummary}</span>
               </label>
             ))}
-            {!catalog && !catalogError && (
-              <div className="package-list__loading" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
-            )}
+            {!catalog && !catalogError && Array.from({ length: 6 }, (_, index) => (
+              <span key={index} className="dl-package dl-package--placeholder" aria-hidden="true" />
+            ))}
           </div>
           {catalogError && <p className="field-error">{catalogError}</p>}
         </fieldset>
@@ -438,17 +441,6 @@ export function ProposalPage() {
                 </button>
               );
             })}
-            {canPivotSeason && offPeak && (
-              <button
-                type="button"
-                className="dl-day dl-day--ghost"
-                onClick={() => update("eventDate", offPeak)}
-              >
-                <span className="dl-day__weekday">Off-peak</span>
-                <span className="dl-day__number dl-day__number--italic">A winter date</span>
-                <span className="dl-day__price">{formatDateShort(offPeak)} · Dec–Mar</span>
-              </button>
-            )}
             <label className="dl-day dl-day--picker">
               <span className="dl-day__weekday">Any date</span>
               <input
@@ -460,6 +452,17 @@ export function ProposalPage() {
                 onChange={(event) => update("eventDate", event.target.value)}
               />
             </label>
+            {canPivotSeason && offPeak && (
+              <button
+                type="button"
+                className="dl-day dl-day--ghost"
+                onClick={() => update("eventDate", offPeak)}
+              >
+                <span className="dl-day__weekday">Off-peak</span>
+                <span className="dl-day__number dl-day__number--italic">A winter date</span>
+                <span className="dl-day__price">{formatDateShort(offPeak)} · Dec–Mar</span>
+              </button>
+            )}
           </div>
         </section>
 
@@ -714,7 +717,7 @@ export function ProposalPage() {
 
             {capabilities?.incentives && (
               <div className="dl-summary__block">
-                <p className="dl-kicker">Lower it</p>
+                <p className="dl-kicker">Conditional incentives</p>
                 <label className="dl-check">
                   <input
                     type="checkbox"
@@ -738,7 +741,7 @@ export function ProposalPage() {
 
             {quote && comparison && comparison.eventDate !== quote.eventDate && (
               <div className="dl-summary__block dl-compare">
-                <p className="dl-kicker">Day-rate check</p>
+                <p className="dl-kicker">Compare another date</p>
                 <p className="dl-compare__line">
                   {comparison.dayOfWeek}, {formatDateShort(comparison.eventDate)}
                   {comparisonDifference !== 0 && (

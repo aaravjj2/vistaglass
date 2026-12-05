@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
-const artifacts = path.resolve("artifacts");
+const artifacts = path.resolve(process.env.VG_REVIEW_ARTIFACTS ?? "artifacts");
+const reviewPause = process.env.VG_REVIEW_ARTIFACTS ? 1_600 : 450;
 
 async function captureFilmThenSkip(page: import("@playwright/test").Page, file: string) {
   const film = page.getByRole("region", { name: /film introduction/i });
@@ -45,7 +46,11 @@ test("records the customer journey", async ({ page }) => {
   await page.goto("/?intro=1");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("A lakeside estate");
 
-  await captureFilmThenSkip(page, "vistaglass-arrival-film.png");
+  const opening = page.getByRole("region", { name: /film introduction/i });
+  await expect(opening).toBeVisible();
+  await page.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > 1);
+  await page.screenshot({ path: path.join(artifacts, "vistaglass-arrival-film.png") });
+  await expect(opening).toHaveCount(0, { timeout: 10_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-arrival-desktop.png") });
 
@@ -56,14 +61,14 @@ test("records the customer journey", async ({ page }) => {
   await page.getByRole("button", { name: /all-inclusive/i }).click();
   await page.getByRole("button", { name: /^Peak Saturday · 16 October 2027$/ }).click();
   await expect(page.locator(".concierge__quote")).toBeVisible({ timeout: 10_000 });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(reviewPause);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-concierge.png") });
 
   // the proposal ledger
   await page.getByRole("link", { name: /open this proposal/i }).click();
   await expect(page).toHaveURL(/\/proposal/);
   await expect(page.getByTestId("proposal-total")).toContainText("$34,365.20");
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(reviewPause);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-proposal-desktop.png") });
 
   // package comparison
@@ -71,7 +76,7 @@ test("records the customer journey", async ({ page }) => {
   await page.getByRole("checkbox", { name: /add to compare/i }).first().click();
   await expect(page.locator(".compare-table")).toBeVisible({ timeout: 10_000 });
   await page.locator(".compare-table").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(reviewPause);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-packages-desktop.png") });
 
   // tour brief
@@ -81,14 +86,14 @@ test("records the customer journey", async ({ page }) => {
   await page.getByRole("button", { name: /prepare my visit/i }).click();
   await expect(page.getByRole("heading", { name: /ready for the visit/i })).toBeVisible();
   await page.locator(".tour-brief").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(reviewPause);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-tour-brief.png") });
 
   // the estate rotunda
   await page.goto("/estate");
   await page.locator(".rotor-stage").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: /next space/i }).click();
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(reviewPause);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-estate-rotunda-desktop.png") });
 
   // the interactive model of the pavilion
@@ -97,6 +102,10 @@ test("records the customer journey", async ({ page }) => {
   await page.locator(".model-stage").scrollIntoViewIfNeeded();
   await page.waitForTimeout(1_400);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-model-journey.png") });
+  await page.getByRole("button", { name: "Roofline", exact: true }).click();
+  await page.waitForTimeout(reviewPause);
+  await page.getByRole("button", { name: "Ceremony aisle", exact: true }).click();
+  await page.waitForTimeout(reviewPause);
 
   // returning to the arrival page must not replay the film
   await page.goto("/");

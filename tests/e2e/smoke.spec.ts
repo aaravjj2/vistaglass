@@ -68,6 +68,11 @@ test.describe("Vistaglass arrival experience", () => {
 
     await guests.fill("140");
     await expect(page.getByTestId("proposal-total")).toContainText("$34,365.20");
+    await page.getByRole("button", { name: /a winter date/i }).click();
+    await expect(page.getByTestId("proposal-total")).toContainText("$32,617.20");
+    await expect(page.getByTestId("proposal-total")).toContainText("$32,784.64");
+    await page.getByRole("button", { name: /reset proposal/i }).click();
+    await expect(page.getByTestId("proposal-total")).toContainText("$34,365.20");
     await page.getByRole("button", { name: /use friday/i }).click();
     await expect(page.getByTestId("proposal-total")).toContainText("$33,277.20", {
       timeout: 10_000,

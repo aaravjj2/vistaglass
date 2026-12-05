@@ -164,7 +164,7 @@ export function TourPage() {
     setPrepared(true);
     setCopied(false);
     window.setTimeout(() => {
-      briefRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      briefRef.current?.scrollIntoView({ block: "start" });
     }, 60);
   }
 
@@ -201,15 +201,12 @@ export function TourPage() {
               <em>before you arrive.</em>
             </h1>
             <p>
-              A tour should answer the questions the proposal cannot. Choose the visit that suits
-              you, tell us what you want to see, and the page assembles a private preparation brief
-              to bring with you.
+              Choose an estate walk, a virtual tour or a discovery call. Gather your questions and
+              preferences in a private brief to keep for the visit.
             </p>
             <div className="tour-hero__note">
-              <strong>This is not a booking request.</strong>
-              <span>
-                Availability is confirmed by the estate. No information is sent from this page.
-              </span>
+              <strong>Private preparation draft</strong>
+              <span>Your details stay on this page. The estate confirms availability separately.</span>
             </div>
           </div>
           <div className="tour-hero__media">
@@ -225,7 +222,7 @@ export function TourPage() {
           </div>
         </section>
 
-        <div className="tour-layout page-shell">
+        <div className="tour-layout page-shell" id="visit-brief">
           <form className="tour-form" onSubmit={prepare} noValidate>
             <div className="tour-form__heading">
               <span>01</span>

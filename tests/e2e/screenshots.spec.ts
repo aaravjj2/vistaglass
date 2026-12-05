@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
-const artifacts = path.resolve("artifacts");
+const artifacts = path.resolve(process.env.VG_REVIEW_ARTIFACTS ?? "artifacts");
 
 async function loadEveryImage(page: import("@playwright/test").Page) {
   await page.evaluate(async () => {

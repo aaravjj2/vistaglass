@@ -69,6 +69,7 @@ def _args() -> argparse.Namespace:
     parser.add_argument("--out", required=True)
     parser.add_argument("--max-tris", type=int, default=180_000)
     parser.add_argument("--report", default="")
+    parser.add_argument("--pavilion-only", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -397,9 +398,14 @@ def main() -> None:
                 break
 
     prune(estate)
+    if args.pavilion_only:
+        for obj in list(estate.objects):
+            if obj.type == "MESH" and not obj.name.startswith(("Pavilion", "Furnishing", "AltarFlorals")):
+                bpy.data.objects.remove(obj, do_unlink=True)
     cache = simplify_materials()
-    thin_forest(estate, keep=14)
-    site_plate(estate)
+    if not args.pavilion_only:
+        thin_forest(estate, keep=14)
+        site_plate(estate)
     touched = reduce_scene(args.max_tris)
     add_vertex_jitter(estate)
 

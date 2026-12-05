@@ -1,0 +1,267 @@
+{
+  "baseline": {
+    "target": "http://127.0.0.1:5173/",
+    "routes": 10,
+    "health": {
+      "score": 23,
+      "grade": "F",
+      "byTrap": [
+        {
+          "trap": "console",
+          "label": "Console & Framework Runtime",
+          "score": 94,
+          "grade": "A",
+          "issues": 2,
+          "bySeverity": {
+            "critical": 0,
+            "major": 0,
+            "minor": 2
+          }
+        },
+        {
+          "trap": "network",
+          "label": "Network & Asset Integrity",
+          "score": 0,
+          "grade": "F",
+          "issues": 10,
+          "bySeverity": {
+            "critical": 0,
+            "major": 10,
+            "minor": 0
+          }
+        },
+        {
+          "trap": "layout",
+          "label": "Layout, Responsive Geometry & Collision",
+          "score": 0,
+          "grade": "F",
+          "issues": 339,
+          "bySeverity": {
+            "critical": 0,
+            "major": 318,
+            "minor": 21
+          }
+        },
+        {
+          "trap": "accessibility",
+          "label": "Accessibility (WCAG 2.1 AA) & Keyboard Focus",
+          "score": 0,
+          "grade": "F",
+          "issues": 55,
+          "bySeverity": {
+            "critical": 0,
+            "major": 55,
+            "minor": 0
+          }
+        },
+        {
+          "trap": "performance",
+          "label": "Performance & Core Web Vitals",
+          "score": 0,
+          "grade": "F",
+          "issues": 99,
+          "bySeverity": {
+            "critical": 0,
+            "major": 99,
+            "minor": 0
+          }
+        },
+        {
+          "trap": "links",
+          "label": "Safe Interactive & Link Integrity",
+          "score": 91,
+          "grade": "A-",
+          "issues": 3,
+          "bySeverity": {
+            "critical": 0,
+            "major": 0,
+            "minor": 3
+          }
+        },
+        {
+          "trap": "seo",
+          "label": "SEO, Metadata & Social Graph",
+          "score": 0,
+          "grade": "F",
+          "issues": 60,
+          "bySeverity": {
+            "critical": 0,
+            "major": 0,
+            "minor": 60
+          }
+        },
+        {
+          "trap": "theme",
+          "label": "Dark / Light Theme Emulation",
+          "score": 0,
+          "grade": "F",
+          "issues": 108,
+          "bySeverity": {
+            "critical": 0,
+            "major": 108,
+            "minor": 0
+          }
+        }
+      ]
+    },
+    "counts": {
+      "routesCrawled": 10,
+      "interactionsTested": 0,
+      "interactionsSkipped": 0,
+      "interactionsFailed": 0,
+      "totalIssues": 676,
+      "bySeverity": {
+        "critical": 0,
+        "major": 590,
+        "minor": 86
+      },
+      "byCategory": {
+        "console": 2,
+        "network": 10,
+        "layout": 339,
+        "accessibility": 55,
+        "performance": 99,
+        "interaction": 0,
+        "navigation": 0,
+        "links": 3,
+        "seo": 60,
+        "theme": 108
+      },
+      "healthScore": 23,
+      "grade": "F"
+    }
+  },
+  "note": "Development and production scans used different bundle conditions and route counts. The production scan ran before the final mobile tap-area adjustment. Playwright covered interactions separately.",
+  "production": {
+    "target": "http://127.0.0.1:4175/",
+    "routes": 6,
+    "health": {
+      "score": 36,
+      "grade": "F",
+      "byTrap": [
+        {
+          "trap": "console",
+          "label": "Console & Framework Runtime",
+          "score": 94,
+          "grade": "A",
+          "issues": 2,
+          "bySeverity": {
+            "critical": 0,
+            "major": 0,
+            "minor": 2
+          }
+        },
+        {
+          "trap": "network",
+          "label": "Network & Asset Integrity",
+          "score": 40,
+          "grade": "F",
+          "issues": 6,
+          "bySeverity": {
+            "critical": 0,
+            "major": 6,
+            "minor": 0
+          }
+        },
+        {
+          "trap": "layout",
+          "label": "Layout, Responsive Geometry & Collision",
+          "score": 0,
+          "grade": "F",
+          "issues": 196,
+          "bySeverity": {
+            "critical": 0,
+            "major": 175,
+            "minor": 21
+          }
+        },
+        {
+          "trap": "accessibility",
+          "label": "Accessibility (WCAG 2.1 AA) & Keyboard Focus",
+          "score": 0,
+          "grade": "F",
+          "issues": 18,
+          "bySeverity": {
+            "critical": 0,
+            "major": 18,
+            "minor": 0
+          }
+        },
+        {
+          "trap": "performance",
+          "label": "Performance & Core Web Vitals",
+          "score": 61,
+          "grade": "D-",
+          "issues": 6,
+          "bySeverity": {
+            "critical": 0,
+            "major": 3,
+            "minor": 3
+          }
+        },
+        {
+          "trap": "links",
+          "label": "Safe Interactive & Link Integrity",
+          "score": 91,
+          "grade": "A-",
+          "issues": 3,
+          "bySeverity": {
+            "critical": 0,
+            "major": 0,
+            "minor": 3
+          }
+        },
+        {
+          "trap": "seo",
+          "label": "SEO, Metadata & Social Graph",
+          "score": 0,
+          "grade": "F",
+          "issues": 36,
+          "bySeverity": {
+            "critical": 0,
+            "major": 0,
+            "minor": 36
+          }
+        },
+        {
+          "trap": "theme",
+          "label": "Dark / Light Theme Emulation",
+          "score": 0,
+          "grade": "F",
+          "issues": 30,
+          "bySeverity": {
+            "critical": 0,
+            "major": 30,
+            "minor": 0
+          }
+        }
+      ]
+    },
+    "counts": {
+      "routesCrawled": 6,
+      "interactionsTested": 0,
+      "interactionsSkipped": 0,
+      "interactionsFailed": 0,
+      "totalIssues": 297,
+      "bySeverity": {
+        "critical": 0,
+        "major": 232,
+        "minor": 65
+      },
+      "byCategory": {
+        "console": 2,
+        "network": 6,
+        "layout": 196,
+        "accessibility": 18,
+        "performance": 6,
+        "interaction": 0,
+        "navigation": 0,
+        "links": 3,
+        "seo": 36,
+        "theme": 30
+      },
+      "healthScore": 36,
+      "grade": "F"
+    }
+  }
+}

@@ -18,7 +18,7 @@ function ScrollManager() {
     if (location.hash) {
       const target = document.getElementById(location.hash.slice(1));
       if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.scrollIntoView({ block: "start" });
         return;
       }
     }

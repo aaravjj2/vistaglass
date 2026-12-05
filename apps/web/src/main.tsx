@@ -7,7 +7,7 @@ import "./pages.css";
 import "./proposal-day.css";
 import "./packages-day.css";
 import "./concierge-chat.css";
-import "./cinema.css";
+import "./journal.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

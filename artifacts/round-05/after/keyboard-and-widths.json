@@ -1,0 +1,67 @@
+{
+  "production": true,
+  "keyboardMenuAndSkip": true,
+  "reducedMotionFilmSuppressed": true,
+  "widths": [
+    {
+      "width": 320,
+      "path": "/",
+      "scrollWidth": 320
+    },
+    {
+      "width": 320,
+      "path": "/estate",
+      "scrollWidth": 320
+    },
+    {
+      "width": 320,
+      "path": "/packages",
+      "scrollWidth": 320
+    },
+    {
+      "width": 320,
+      "path": "/proposal",
+      "scrollWidth": 320
+    },
+    {
+      "width": 320,
+      "path": "/tour",
+      "scrollWidth": 320
+    },
+    {
+      "width": 320,
+      "path": "/model",
+      "scrollWidth": 320
+    },
+    {
+      "width": 768,
+      "path": "/",
+      "scrollWidth": 768
+    },
+    {
+      "width": 768,
+      "path": "/estate",
+      "scrollWidth": 768
+    },
+    {
+      "width": 768,
+      "path": "/packages",
+      "scrollWidth": 768
+    },
+    {
+      "width": 768,
+      "path": "/proposal",
+      "scrollWidth": 768
+    },
+    {
+      "width": 768,
+      "path": "/tour",
+      "scrollWidth": 768
+    },
+    {
+      "width": 768,
+      "path": "/model",
+      "scrollWidth": 768
+    }
+  ]
+}

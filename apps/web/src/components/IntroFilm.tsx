@@ -1,12 +1,5 @@
 import { ARRIVAL_SEEN_KEY, CinematicArrival } from "./CinematicArrival.js";
 
-/*
- * The opening film is now the rendered piece: a 12-second, 24 fps Blender film
- * of the estate rather than a sequence of stills. `IntroFilm` stays the public
- * surface the landing page talks to, so the replay control and the session
- * rules keep working unchanged.
- */
-
 interface IntroFilmProps {
   onDone: () => void;
 }
@@ -30,6 +23,7 @@ export function shouldPlayIntro(): boolean {
   // reduced motion wins over the test override: nobody gets a film they asked not to see
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   if (params.has("intro")) return true;
+  if (window.matchMedia("(max-width: 600px)").matches) return false;
   if (navigator.webdriver) return false;
 
   try {

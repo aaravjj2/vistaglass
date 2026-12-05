@@ -26,15 +26,15 @@ interface Palette {
 
 const PALETTES: Record<Mood, Palette> = {
   dusk: {
-    sky: ["#1b2836", "#6d7d8f", "#c68a5c"],
-    hemiSky: "#9dc0e4",
-    hemiGround: "#191510",
-    hemiIntensity: 0.5,
-    sunColor: "#ffb27a",
-    sunIntensity: 2.3,
-    sunPosition: [30, 24, 32],
-    fillColor: "#7196c2",
-    fillIntensity: 0.55,
+    sky: ["#454c42", "#c7c7b1", "#ad8462"],
+    hemiSky: "#d5dcc8",
+    hemiGround: "#524d42",
+    hemiIntensity: 1.3,
+    sunColor: "#fff0d8",
+    sunIntensity: 2.8,
+    sunPosition: [-24, 32, 18],
+    fillColor: "#cbd8cc",
+    fillIntensity: 0.9,
     fillPosition: [-28, 14, -30],
     fog: "#1b2836",
     fogNear: 120,
@@ -59,8 +59,28 @@ const PALETTES: Record<Mood, Palette> = {
   },
 };
 
-const TARGET = new THREE.Vector3(0, 3.4, 0);
-const START = new THREE.Vector3(33, 18.5, 45);
+const VIEWS = {
+  approach: {
+    label: "Approach",
+    detail: "A low terrace leads to the glazed entrance and the first view along the aisle.",
+    position: new THREE.Vector3(24, 15, 33),
+    target: new THREE.Vector3(0, 2.3, 0),
+  },
+  roof: {
+    label: "Roofline",
+    detail: "Bronze ribs carry the glass up to the ridge and keep the nave free of columns.",
+    position: new THREE.Vector3(-18, 24, 18),
+    target: new THREE.Vector3(0, 4.2, 0),
+  },
+  nave: {
+    label: "Ceremony aisle",
+    detail: "Through the entrance, the central aisle leads to the ceremony setting at the far gable.",
+    position: new THREE.Vector3(0.45, 3.4, 17),
+    target: new THREE.Vector3(0, 3.4, 0),
+  },
+} as const;
+type View = keyof typeof VIEWS;
+const VIEW_IDS = ["approach", "roof", "nave"] as const;
 const MIN_RADIUS = 11;
 const MAX_RADIUS = 135;
 
@@ -87,7 +107,7 @@ interface StageHandle {
   setSpin: (value: boolean) => void;
   setWire: (value: boolean) => void;
   setMood: (value: Mood) => void;
-  reset: () => void;
+  setView: (value: View) => void;
 }
 
 export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: string }) {
@@ -98,11 +118,13 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
   const spinRef = useRef(true);
   const wireRef = useRef(false);
   const moodRef = useRef<Mood>("dusk");
+  const viewRef = useRef<View>("approach");
   const [status, setStatus] = useState<Status>("loading");
   const [progress, setProgress] = useState(0);
   const [spin, setSpin] = useState(true);
   const [wire, setWire] = useState(false);
   const [mood, setMood] = useState<Mood>("dusk");
+  const [view, setView] = useState<View>("approach");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -124,10 +146,11 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(host.clientWidth || 960, host.clientHeight || 600, false);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = PALETTES.dusk.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -137,17 +160,17 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 16 / 10, 0.4, 900);
-    camera.position.copy(START);
+    camera.position.copy(VIEWS[viewRef.current].position);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(TARGET);
+    controls.target.copy(VIEWS[viewRef.current].target);
     controls.enableDamping = true;
     controls.dampingFactor = 0.055;
     controls.enablePan = false;
     controls.minDistance = MIN_RADIUS;
     controls.maxDistance = MAX_RADIUS;
     controls.minPolarAngle = 0.28;
-    controls.maxPolarAngle = Math.PI / 2 - 0.045;
+    controls.maxPolarAngle = Math.PI / 2 - 0.01;
     controls.autoRotateSpeed = 0.55;
     // a rebuilt scene starts from the current state, not the default: after a
     // retry the pressed Auto-rotate chip must still turn the model
@@ -183,6 +206,13 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
 
     const meshes: THREE.Mesh[] = [];
     const materials = new Set<THREE.Material>();
+    const limestone = new THREE.MeshStandardMaterial({ color: "#a8a190", roughness: 0.85 });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(25.5, 1.25, 24.5), limestone);
+    plinth.position.set(0, -0.64, 0);
+    plinth.receiveShadow = true;
+    scene.add(plinth);
+    meshes.push(plinth);
+    materials.add(limestone);
 
     const applyWire = (value: boolean) => {
       for (const material of materials) {
@@ -201,6 +231,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       sun.color.set(palette.sunColor);
       sun.intensity = palette.sunIntensity;
       sun.position.set(...palette.sunPosition);
+      renderer.shadowMap.needsUpdate = true;
       fill.color.set(palette.fillColor);
       fill.intensity = palette.fillIntensity;
       fill.position.set(...palette.fillPosition);
@@ -240,12 +271,20 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
         gltf.scene.traverse((node) => {
           if (!(node instanceof THREE.Mesh)) return;
           meshes.push(node);
-          node.castShadow = true;
+          // Exhibit the building on a stone base. The site film carries the wider landscape.
+          node.visible = /^(Pavilion|Furnishing|AltarFlorals)/.test(node.name);
           node.receiveShadow = true;
           const list = Array.isArray(node.material) ? node.material : [node.material];
-          for (const material of list) materials.add(material);
+          node.castShadow = node.visible && !list.some((material) => material.transparent);
+          for (const material of list) {
+            materials.add(material);
+            if (material instanceof THREE.MeshStandardMaterial && material.name.startsWith("GLB.Glass")) {
+              material.opacity = material.name.endsWith("Roof") ? 0.3 : 0.22;
+            }
+          }
         });
         scene.add(gltf.scene);
+        renderer.shadowMap.needsUpdate = true;
         setStatus("ready");
         // the toggles may already be set by the time the model lands
         applyWire(wireRef.current);
@@ -259,7 +298,14 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       },
     );
 
-    const onStart = () => setSpin(false);
+    let destination: View | null = null;
+    const orbitOffset = new THREE.Vector3();
+    const orbit = new THREE.Spherical();
+    const guideOrbit = new THREE.Spherical();
+    const onStart = () => {
+      destination = null;
+      setSpin(false);
+    };
     controls.addEventListener("start", onStart);
 
     const onKey = (event: KeyboardEvent) => {
@@ -292,6 +338,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       }
       if (!handled) return;
       event.preventDefault();
+      destination = null;
       setSpin(false);
       offset.setFromSpherical(spherical);
       camera.position.copy(controls.target).add(offset);
@@ -316,6 +363,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       if (!width || !height) return;
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
+      camera.fov = camera.aspect < 1.2 ? 48 : 37;
       camera.updateProjectionMatrix();
     };
     const resizeObserver = new ResizeObserver(resize);
@@ -340,6 +388,23 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       const delta = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (!visible || document.hidden) return;
+      if (destination) {
+        const { position, target } = VIEWS[destination];
+        const blend = 1 - Math.exp(-delta * 6);
+        orbit.setFromVector3(orbitOffset.copy(camera.position).sub(controls.target));
+        guideOrbit.setFromVector3(orbitOffset.copy(position).sub(target));
+        const angle = guideOrbit.theta - orbit.theta;
+        orbit.theta += Math.atan2(Math.sin(angle), Math.cos(angle)) * blend;
+        orbit.phi = THREE.MathUtils.lerp(orbit.phi, guideOrbit.phi, blend);
+        orbit.radius = THREE.MathUtils.lerp(orbit.radius, guideOrbit.radius, blend);
+        controls.target.lerp(target, blend);
+        camera.position.copy(controls.target).add(orbitOffset.setFromSpherical(orbit));
+        if (camera.position.distanceToSquared(position) < 0.004) {
+          camera.position.copy(position);
+          controls.target.copy(target);
+          destination = null;
+        }
+      }
       controls.update(delta);
       renderer.render(scene, camera);
     };
@@ -347,14 +412,19 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
 
     handleRef.current = {
       setSpin: (value) => {
+        if (value) destination = null;
         controls.autoRotate = value;
       },
       setWire: applyWire,
       setMood: applyMood,
-      reset: () => {
-        camera.position.copy(START);
-        controls.target.copy(TARGET);
-        controls.update();
+      setView: (value) => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          camera.position.copy(VIEWS[value].position);
+          controls.target.copy(VIEWS[value].target);
+          controls.update();
+        } else {
+          destination = value;
+        }
       },
     };
 
@@ -395,8 +465,12 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
     handleRef.current?.setSpin(spin);
   }, [spin]);
 
-  const reset = useCallback(() => {
-    handleRef.current?.reset();
+  const chooseView = useCallback((value: View) => {
+    viewRef.current = value;
+    setView(value);
+    setSpin(false);
+    handleRef.current?.setSpin(false);
+    handleRef.current?.setView(value);
   }, []);
 
   const retry = useCallback(() => {
@@ -414,7 +488,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
           tabIndex={0}
           role="application"
           aria-roledescription="3D model viewer"
-          aria-label="Interactive model of the Glass Pavilion, its terrace, the lakeside and the surrounding forest. Drag to orbit, scroll to zoom, or use the arrow keys."
+          aria-label="Interactive model of the Glass Pavilion and terrace. Drag to orbit, or use the arrow keys."
         />
         {status === "loading" && (
           <div className="model-stage__loader" role="status" aria-live="polite">
@@ -449,8 +523,19 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       </div>
 
       <div className="model-stage__bar-ui">
-        <div className="model-stage__controls" role="group" aria-label="Model controls">
-                    <button
+        <div className="model-stage__viewpoints" role="group" aria-label="Guided viewpoints">
+          {VIEW_IDS.map((id) => (
+            <button key={id} type="button" aria-pressed={view === id} className="model-view"
+              onClick={() => chooseView(id)} disabled={status !== "ready"}>
+              {VIEWS[id].label}
+            </button>
+          ))}
+        </div>
+        <p className="model-stage__annotation" role="status">{VIEWS[view].detail}</p>
+        <details className="model-stage__tools">
+          <summary>Orbit and lighting controls</summary>
+          <div className="model-stage__controls" role="group" aria-label="Model controls">
+          <button
             type="button"
             className="model-chip"
             aria-pressed={spin}
@@ -477,11 +562,12 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
           >
             Wireframe
           </button>
-          <button type="button" className="model-chip" disabled={status !== "ready"} onClick={reset}>
+          <button type="button" className="model-chip" disabled={status !== "ready"} onClick={() => chooseView("approach")}>
             Reset view
           </button>
-        </div>
-        <p className="model-stage__hint">Drag to orbit · scroll to zoom · arrow keys to turn</p>
+          </div>
+          <p className="model-stage__hint">Drag to orbit · pinch to zoom · arrow keys to turn</p>
+        </details>
       </div>
     </div>
   );

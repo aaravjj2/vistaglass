@@ -188,11 +188,10 @@ export function PackagesPage() {
             <h1 id="packages-title">
               The right package
               <br />
-              <em>is a point of view.</em>
+              <em>for your day.</em>
             </h1>
             <p className="page-hero__lede">
-              From a two-person lakefront ceremony to a full weekend buyout. Every package below is
-              priced by the same deterministic core, with the same visible exclusions.
+              Six collections, from vows for two at the lake to a weekend with the estate to yourselves.
             </p>
           </div>
           <div className="page-hero__foot">
@@ -206,9 +205,9 @@ export function PackagesPage() {
           <div>
             <p className="eyebrow">Start with the shape of the day</p>
             <h2 id="packages-intro-title">
-              Compare what is included.
+              Find your collection.
               <br />
-              <em>Then compare what is not.</em>
+              <em>See what it includes.</em>
             </h2>
           </div>
           <p>

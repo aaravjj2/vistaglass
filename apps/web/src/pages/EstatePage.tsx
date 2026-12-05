@@ -56,15 +56,8 @@ export function EstatePage() {
               Vistaglass is conceived as a place of quiet arrival: a glass pavilion in the trees, a
               hall at the water, and a village of treehouses for the people who matter most.
             </p>
-            <p>
-              The Glasshouse Journal is our editorial language — real materials, controlled light,
-              and a rhythm that moves from landscape to architecture to the table. Nothing is
-              decorative for its own sake. Everything is here to help you picture the day.
-            </p>
-            <div className="estate-lead__signature">
-              <span className="hairline" aria-hidden="true" />
-              <span>Lakeside luxury, plainly explained</span>
-            </div>
+            <p>See the estate from the arrival court to the late table, then look inside the pavilion model.</p>
+            <a className="text-link" href="#spatial-title">Explore the spaces <ArrowIcon /></a>
           </div>
         </section>
 
@@ -97,13 +90,21 @@ export function EstatePage() {
             </div>
 
             <SpatialRotunda />
-            <div className="spatial-section__model-link">
-              <Link className="text-link" to="/model">
-                Turn the full pavilion model
-                <ArrowIcon />
-              </Link>
-            </div>
             <p className="section-note">{CONCEPT_NOTE}</p>
+          </div>
+        </section>
+
+        <section className="estate-study page-shell" aria-labelledby="estate-study-title">
+          <figure>
+            <img src="/cinema/journal-aisle.webp" width={768} height={432} loading="lazy"
+              alt="Rendered view along the Glass Pavilion aisle toward the far glazed gable." />
+            <figcaption>The Glass Pavilion · Interior study</figcaption>
+          </figure>
+          <div>
+            <p className="eyebrow">The ceremony room</p>
+            <h2 id="estate-study-title">From terrace <em>to aisle.</em></h2>
+            <p>See how the roof frames the approach, then look along the nave in the interactive pavilion model.</p>
+            <Link className="button button--dark" to="/model">Open the model room <ArrowIcon /></Link>
           </div>
         </section>
 

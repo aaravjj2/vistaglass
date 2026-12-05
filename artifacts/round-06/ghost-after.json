@@ -1,0 +1,357 @@
+{
+  "tool": "ghost-qa",
+  "version": "2.1.2",
+  "targetUrl": "http://127.0.0.1:4187/",
+  "startedAt": "2026-12-05T17:22:25.954Z",
+  "finishedAt": "2026-12-05T17:22:34.128Z",
+  "durationMs": 8174,
+  "passed": true,
+  "options": {
+    "maxDepth": 2,
+    "maxRoutes": 1,
+    "maxInteractionsPerPage": 12,
+    "timeoutMs": 15000,
+    "settleMs": 600,
+    "headless": true,
+    "viewports": [
+      "desktop",
+      "tablet",
+      "mobile"
+    ],
+    "interactions": false,
+    "failOn": "major",
+    "colorSchemes": [
+      "light",
+      "dark"
+    ],
+    "screenshots": false
+  },
+  "routes": [
+    {
+      "url": "http://127.0.0.1:4187/",
+      "path": "/",
+      "depth": 0,
+      "title": "Vistaglass Lakeside Estates — The Glasshouse Journal",
+      "viewports": [
+        "desktop",
+        "tablet",
+        "mobile"
+      ],
+      "issueCount": 13,
+      "httpStatus": 200
+    }
+  ],
+  "interactions": [],
+  "issues": [
+    {
+      "category": "layout",
+      "severity": "minor",
+      "type": "clipped-text",
+      "message": "Text may be unintentionally clipped: label.sr-only \"Ask the concierge a question\" (content overflows its box with overflow hidden). Allow the container to grow, wrap, or scroll intentionally.",
+      "route": "/",
+      "viewport": "desktop",
+      "details": {
+        "element": "label.sr-only \"Ask the concierge a question\""
+      },
+      "selector": "div:nth-of-type(2) > form > div:nth-of-type(2) > label",
+      "boundingBox": {
+        "x": 632,
+        "y": 1632,
+        "width": 1,
+        "height": 1
+      },
+      "id": "f2fda7f7",
+      "timestamp": "2026-12-05T17:22:27.359Z"
+    },
+    {
+      "category": "links",
+      "severity": "minor",
+      "type": "stuck-disabled",
+      "message": "Interactive control is disabled with no obvious way to enable it: button \"Ask\". If it unlocks after input, make that discoverable; otherwise remove the disabled state.",
+      "route": "/",
+      "viewport": "desktop",
+      "details": {
+        "element": "button \"Ask\""
+      },
+      "selector": "div > form > div > button",
+      "id": "fbc30fdf",
+      "timestamp": "2026-12-05T17:22:27.488Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-canonical",
+      "message": "Missing <link rel=\"canonical\">: duplicate URLs (query params, trailing slashes) can split ranking. Point canonical at the clean route URL.",
+      "route": "/",
+      "viewport": "desktop",
+      "id": "bf905fea",
+      "timestamp": "2026-12-05T17:22:27.491Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-opengraph",
+      "message": "Missing OpenGraph tags: og:title, og:description, og:image. Links shared to Slack/X/LinkedIn will unfurl with no (or scraped) preview. Add the full og: set.",
+      "route": "/",
+      "viewport": "desktop",
+      "id": "3ca39483",
+      "timestamp": "2026-12-05T17:22:27.491Z"
+    },
+    {
+      "category": "layout",
+      "severity": "minor",
+      "type": "clipped-text",
+      "message": "Text may be unintentionally clipped: label.sr-only \"Ask the concierge a question\" (content overflows its box with overflow hidden). Allow the container to grow, wrap, or scroll intentionally.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "label.sr-only \"Ask the concierge a question\""
+      },
+      "selector": "div:nth-of-type(2) > form > div:nth-of-type(2) > label",
+      "boundingBox": {
+        "x": 60,
+        "y": 1917,
+        "width": 1,
+        "height": 1
+      },
+      "id": "2e4efc4d",
+      "timestamp": "2026-12-05T17:22:30.113Z"
+    },
+    {
+      "category": "links",
+      "severity": "minor",
+      "type": "stuck-disabled",
+      "message": "Interactive control is disabled with no obvious way to enable it: button \"Ask\". If it unlocks after input, make that discoverable; otherwise remove the disabled state.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "button \"Ask\""
+      },
+      "selector": "div > form > div > button",
+      "id": "b1109067",
+      "timestamp": "2026-12-05T17:22:30.201Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-canonical",
+      "message": "Missing <link rel=\"canonical\">: duplicate URLs (query params, trailing slashes) can split ranking. Point canonical at the clean route URL.",
+      "route": "/",
+      "viewport": "tablet",
+      "id": "2d08f612",
+      "timestamp": "2026-12-05T17:22:30.203Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-opengraph",
+      "message": "Missing OpenGraph tags: og:title, og:description, og:image. Links shared to Slack/X/LinkedIn will unfurl with no (or scraped) preview. Add the full og: set.",
+      "route": "/",
+      "viewport": "tablet",
+      "id": "25b406e7",
+      "timestamp": "2026-12-05T17:22:30.203Z"
+    },
+    {
+      "category": "layout",
+      "severity": "minor",
+      "type": "clipped-text",
+      "message": "Text may be unintentionally clipped: span.glass-threshold__play-copy \"Play the opening\" (content overflows its box with overflow hidden). Allow the container to grow, wrap, or scroll intentionally.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "span.glass-threshold__play-copy \"Play the opening\""
+      },
+      "selector": "section:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2) > span:nth-of-type(2)",
+      "boundingBox": {
+        "x": 353,
+        "y": 531,
+        "width": 1,
+        "height": 1
+      },
+      "id": "50a21f0b",
+      "timestamp": "2026-12-05T17:22:32.729Z"
+    },
+    {
+      "category": "layout",
+      "severity": "minor",
+      "type": "clipped-text",
+      "message": "Text may be unintentionally clipped: label.sr-only \"Ask the concierge a question\" (content overflows its box with overflow hidden). Allow the container to grow, wrap, or scroll intentionally.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "label.sr-only \"Ask the concierge a question\""
+      },
+      "selector": "div:nth-of-type(2) > form > div:nth-of-type(2) > label",
+      "boundingBox": {
+        "x": 38,
+        "y": 1859,
+        "width": 1,
+        "height": 1
+      },
+      "id": "af7e5c2b",
+      "timestamp": "2026-12-05T17:22:32.729Z"
+    },
+    {
+      "category": "links",
+      "severity": "minor",
+      "type": "stuck-disabled",
+      "message": "Interactive control is disabled with no obvious way to enable it: button \"Ask\". If it unlocks after input, make that discoverable; otherwise remove the disabled state.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "button \"Ask\""
+      },
+      "selector": "div > form > div > button",
+      "id": "c781e93d",
+      "timestamp": "2026-12-05T17:22:32.821Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-canonical",
+      "message": "Missing <link rel=\"canonical\">: duplicate URLs (query params, trailing slashes) can split ranking. Point canonical at the clean route URL.",
+      "route": "/",
+      "viewport": "mobile",
+      "id": "429d78d0",
+      "timestamp": "2026-12-05T17:22:32.822Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-opengraph",
+      "message": "Missing OpenGraph tags: og:title, og:description, og:image. Links shared to Slack/X/LinkedIn will unfurl with no (or scraped) preview. Add the full og: set.",
+      "route": "/",
+      "viewport": "mobile",
+      "id": "83994995",
+      "timestamp": "2026-12-05T17:22:32.822Z"
+    }
+  ],
+  "health": {
+    "score": 95,
+    "grade": "A",
+    "byTrap": [
+      {
+        "trap": "console",
+        "label": "Console & Framework Runtime",
+        "score": 100,
+        "grade": "A+",
+        "issues": 0,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 0
+        }
+      },
+      {
+        "trap": "network",
+        "label": "Network & Asset Integrity",
+        "score": 100,
+        "grade": "A+",
+        "issues": 0,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 0
+        }
+      },
+      {
+        "trap": "layout",
+        "label": "Layout, Responsive Geometry & Collision",
+        "score": 88,
+        "grade": "B+",
+        "issues": 4,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 4
+        }
+      },
+      {
+        "trap": "accessibility",
+        "label": "Accessibility (WCAG 2.1 AA) & Keyboard Focus",
+        "score": 100,
+        "grade": "A+",
+        "issues": 0,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 0
+        }
+      },
+      {
+        "trap": "performance",
+        "label": "Performance & Core Web Vitals",
+        "score": 100,
+        "grade": "A+",
+        "issues": 0,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 0
+        }
+      },
+      {
+        "trap": "links",
+        "label": "Safe Interactive & Link Integrity",
+        "score": 91,
+        "grade": "A-",
+        "issues": 3,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 3
+        }
+      },
+      {
+        "trap": "seo",
+        "label": "SEO, Metadata & Social Graph",
+        "score": 82,
+        "grade": "B-",
+        "issues": 6,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 6
+        }
+      },
+      {
+        "trap": "theme",
+        "label": "Dark / Light Theme Emulation",
+        "score": 100,
+        "grade": "A+",
+        "issues": 0,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 0
+        }
+      }
+    ]
+  },
+  "summary": {
+    "routesCrawled": 1,
+    "interactionsTested": 0,
+    "interactionsSkipped": 0,
+    "interactionsFailed": 0,
+    "totalIssues": 13,
+    "bySeverity": {
+      "critical": 0,
+      "major": 0,
+      "minor": 13
+    },
+    "byCategory": {
+      "console": 0,
+      "network": 0,
+      "layout": 4,
+      "accessibility": 0,
+      "performance": 0,
+      "interaction": 0,
+      "navigation": 0,
+      "links": 3,
+      "seo": 6,
+      "theme": 0
+    },
+    "healthScore": 95,
+    "grade": "A"
+  }
+}

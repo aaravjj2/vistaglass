@@ -21,10 +21,9 @@ test("guided pavilion views update the exhibit caption", async ({ page }) => {
   expect(await canvas.screenshot()).not.toEqual(approach);
 });
 
-test("the estate still and actions survive an unavailable arrival film", async ({ page }) => {
-  await page.route("**/glass-and-water.mp4", (route) => route.abort());
-  await page.goto("/?intro=1");
-  await expect(page.getByRole("region", { name: /film introduction/i })).toHaveCount(0);
+test("the estate still and actions survive an unavailable signature image", async ({ page }) => {
+  await page.route("**/through-the-glass/shore.webp", (route) => route.abort());
+  await page.goto("/?nointro");
   await expect(page.getByRole("link", { name: /begin your proposal/i })).toBeVisible();
-  await expect(page.locator(".journal-cover__media img")).toBeVisible();
+  await expect(page.locator(".glass-threshold__image--shore")).toHaveAttribute("src", "/estate/glass-chapel-evening.webp");
 });

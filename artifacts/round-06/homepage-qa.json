@@ -1,0 +1,381 @@
+{
+  "round05": [
+    {
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "documentWidth": 320,
+      "proposalInFirstViewport": true,
+      "menuReachable": true,
+      "closedNavigationLinks": 6,
+      "introWithReducedMotion": 0,
+      "controls": {},
+      "errors": [],
+      "openMenuLinkHeights": [
+        48,
+        48,
+        48,
+        48,
+        48,
+        44
+      ],
+      "keyboardEntersMenu": true
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "documentWidth": 390,
+      "proposalInFirstViewport": true,
+      "menuReachable": true,
+      "closedNavigationLinks": 6,
+      "introWithReducedMotion": 0,
+      "controls": {},
+      "errors": [],
+      "openMenuLinkHeights": [
+        48,
+        48,
+        48,
+        48,
+        48,
+        44
+      ],
+      "keyboardEntersMenu": true
+    },
+    {
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "documentWidth": 768,
+      "proposalInFirstViewport": true,
+      "menuReachable": true,
+      "closedNavigationLinks": 6,
+      "introWithReducedMotion": 0,
+      "controls": {},
+      "errors": [],
+      "openMenuLinkHeights": [
+        48,
+        48,
+        48,
+        48,
+        48,
+        45
+      ],
+      "keyboardEntersMenu": true
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 900
+      },
+      "documentWidth": 800,
+      "proposalInFirstViewport": true,
+      "menuReachable": true,
+      "closedNavigationLinks": 6,
+      "introWithReducedMotion": 0,
+      "controls": {},
+      "errors": [],
+      "openMenuLinkHeights": [
+        48,
+        48,
+        48,
+        48,
+        48,
+        45
+      ],
+      "keyboardEntersMenu": true
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "documentWidth": 1024,
+      "proposalInFirstViewport": true,
+      "menuReachable": true,
+      "closedNavigationLinks": 6,
+      "introWithReducedMotion": 0,
+      "controls": {},
+      "errors": [],
+      "openMenuLinkHeights": [
+        48,
+        48,
+        48,
+        48,
+        48,
+        45
+      ],
+      "keyboardEntersMenu": true
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "documentWidth": 1440,
+      "proposalInFirstViewport": true,
+      "menuReachable": false,
+      "closedNavigationLinks": null,
+      "introWithReducedMotion": 0,
+      "controls": {},
+      "errors": []
+    }
+  ],
+  "round06": [
+    {
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "documentWidth": 320,
+      "proposalInFirstViewport": true,
+      "menuReachable": true,
+      "closedNavigationLinks": 0,
+      "introWithReducedMotion": 0,
+      "controls": {
+        ".glass-action": {
+          "contrast": 11.97,
+          "width": 194,
+          "height": 48
+        },
+        ".glass-threshold__cross": {
+          "contrast": 11.84,
+          "width": 141,
+          "height": 44
+        },
+        ".glass-mast__plan": {
+          "contrast": 10.64,
+          "width": 97,
+          "height": 44
+        },
+        ".choice-card": {
+          "contrast": 13.76,
+          "width": 242,
+          "height": 64
+        }
+      },
+      "errors": [],
+      "openMenuLinkHeights": [
+        44,
+        44,
+        44,
+        44
+      ],
+      "keyboardEntersMenu": true,
+      "escapeReturnsFocus": true,
+      "aisleLoaded": true
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "documentWidth": 390,
+      "proposalInFirstViewport": true,
+      "menuReachable": true,
+      "closedNavigationLinks": 0,
+      "introWithReducedMotion": 0,
+      "controls": {
+        ".glass-action": {
+          "contrast": 11.97,
+          "width": 194,
+          "height": 48
+        },
+        ".glass-threshold__cross": {
+          "contrast": 11.84,
+          "width": 141,
+          "height": 44
+        },
+        ".glass-mast__plan": {
+          "contrast": 10.64,
+          "width": 104,
+          "height": 44
+        },
+        ".choice-card": {
+          "contrast": 13.76,
+          "width": 312,
+          "height": 64
+        }
+      },
+      "errors": [],
+      "openMenuLinkHeights": [
+        44,
+        44,
+        44,
+        44
+      ],
+      "keyboardEntersMenu": true,
+      "escapeReturnsFocus": true,
+      "aisleLoaded": true
+    },
+    {
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "documentWidth": 768,
+      "proposalInFirstViewport": true,
+      "menuReachable": true,
+      "closedNavigationLinks": 0,
+      "introWithReducedMotion": 0,
+      "controls": {
+        ".glass-action": {
+          "contrast": 11.97,
+          "width": 194,
+          "height": 48
+        },
+        ".glass-threshold__cross": {
+          "contrast": 11.84,
+          "width": 171,
+          "height": 44
+        },
+        ".glass-mast__plan": {
+          "contrast": 10.64,
+          "width": 104,
+          "height": 44
+        },
+        ".choice-card": {
+          "contrast": 13.76,
+          "width": 646,
+          "height": 64
+        }
+      },
+      "errors": [],
+      "openMenuLinkHeights": [
+        44,
+        44,
+        44,
+        44
+      ],
+      "keyboardEntersMenu": true,
+      "escapeReturnsFocus": true,
+      "aisleLoaded": true
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 900
+      },
+      "documentWidth": 800,
+      "proposalInFirstViewport": true,
+      "menuReachable": true,
+      "closedNavigationLinks": 0,
+      "introWithReducedMotion": 0,
+      "controls": {
+        ".glass-action": {
+          "contrast": 11.97,
+          "width": 194,
+          "height": 48
+        },
+        ".glass-threshold__cross": {
+          "contrast": 11.84,
+          "width": 171,
+          "height": 44
+        },
+        ".glass-mast__plan": {
+          "contrast": 10.64,
+          "width": 104,
+          "height": 44
+        },
+        ".choice-card": {
+          "contrast": 13.76,
+          "width": 675,
+          "height": 64
+        }
+      },
+      "errors": [],
+      "openMenuLinkHeights": [
+        44,
+        44,
+        44,
+        44
+      ],
+      "keyboardEntersMenu": true,
+      "escapeReturnsFocus": true,
+      "aisleLoaded": true
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "documentWidth": 1024,
+      "proposalInFirstViewport": true,
+      "menuReachable": false,
+      "closedNavigationLinks": null,
+      "introWithReducedMotion": 0,
+      "controls": {
+        ".glass-action": {
+          "contrast": 11.97,
+          "width": 194,
+          "height": 48
+        },
+        ".glass-threshold__cross": {
+          "contrast": 11.84,
+          "width": 171,
+          "height": 44
+        },
+        ".glass-mast__nav a": {
+          "contrast": 10.82,
+          "width": 65,
+          "height": 44
+        },
+        ".glass-mast__plan": {
+          "contrast": 10.64,
+          "width": 144,
+          "height": 44
+        },
+        ".choice-card": {
+          "contrast": 13.76,
+          "width": 494,
+          "height": 64
+        }
+      },
+      "errors": [],
+      "aisleLoaded": true
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "documentWidth": 1440,
+      "proposalInFirstViewport": true,
+      "menuReachable": false,
+      "closedNavigationLinks": null,
+      "introWithReducedMotion": 0,
+      "controls": {
+        ".glass-action": {
+          "contrast": 11.97,
+          "width": 194,
+          "height": 48
+        },
+        ".glass-threshold__cross": {
+          "contrast": 11.84,
+          "width": 171,
+          "height": 44
+        },
+        ".glass-mast__nav a": {
+          "contrast": 10.82,
+          "width": 65,
+          "height": 44
+        },
+        ".glass-mast__plan": {
+          "contrast": 10.64,
+          "width": 144,
+          "height": 44
+        },
+        ".choice-card": {
+          "contrast": 13.76,
+          "width": 714,
+          "height": 64
+        }
+      },
+      "errors": [],
+      "aisleLoaded": true
+    }
+  ]
+}

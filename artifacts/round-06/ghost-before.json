@@ -1,0 +1,681 @@
+{
+  "tool": "ghost-qa",
+  "version": "2.1.2",
+  "targetUrl": "http://127.0.0.1:4175/",
+  "startedAt": "2026-12-05T17:19:44.033Z",
+  "finishedAt": "2026-12-05T17:19:52.093Z",
+  "durationMs": 8060,
+  "passed": false,
+  "options": {
+    "maxDepth": 2,
+    "maxRoutes": 1,
+    "maxInteractionsPerPage": 12,
+    "timeoutMs": 15000,
+    "settleMs": 600,
+    "headless": true,
+    "viewports": [
+      "desktop",
+      "tablet",
+      "mobile"
+    ],
+    "interactions": false,
+    "failOn": "major",
+    "colorSchemes": [
+      "light",
+      "dark"
+    ],
+    "screenshots": false
+  },
+  "routes": [
+    {
+      "url": "http://127.0.0.1:4175/",
+      "path": "/",
+      "depth": 0,
+      "title": "Vistaglass Lakeside Estates — The Glasshouse Journal",
+      "viewports": [
+        "desktop",
+        "tablet",
+        "mobile"
+      ],
+      "issueCount": 33,
+      "httpStatus": 200
+    }
+  ],
+  "interactions": [],
+  "issues": [
+    {
+      "category": "layout",
+      "severity": "minor",
+      "type": "clipped-text",
+      "message": "Text may be unintentionally clipped: label.sr-only \"Ask the concierge a question\" (content overflows its box with overflow hidden). Allow the container to grow, wrap, or scroll intentionally.",
+      "route": "/",
+      "viewport": "desktop",
+      "details": {
+        "element": "label.sr-only \"Ask the concierge a question\""
+      },
+      "selector": "div:nth-of-type(2) > form > div:nth-of-type(2) > label",
+      "boundingBox": {
+        "x": 741,
+        "y": 3312,
+        "width": 1,
+        "height": 1
+      },
+      "id": "f2fda7f7",
+      "timestamp": "2026-12-05T17:19:45.412Z"
+    },
+    {
+      "category": "links",
+      "severity": "minor",
+      "type": "stuck-disabled",
+      "message": "Interactive control is disabled with no obvious way to enable it: button \"Ask\". If it unlocks after input, make that discoverable; otherwise remove the disabled state.",
+      "route": "/",
+      "viewport": "desktop",
+      "details": {
+        "element": "button \"Ask\""
+      },
+      "selector": "div > form > div > button",
+      "id": "fbc30fdf",
+      "timestamp": "2026-12-05T17:19:45.515Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-canonical",
+      "message": "Missing <link rel=\"canonical\">: duplicate URLs (query params, trailing slashes) can split ranking. Point canonical at the clean route URL.",
+      "route": "/",
+      "viewport": "desktop",
+      "id": "bf905fea",
+      "timestamp": "2026-12-05T17:19:45.517Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-opengraph",
+      "message": "Missing OpenGraph tags: og:title, og:description, og:image. Links shared to Slack/X/LinkedIn will unfurl with no (or scraped) preview. Add the full og: set.",
+      "route": "/",
+      "viewport": "desktop",
+      "id": "3ca39483",
+      "timestamp": "2026-12-05T17:19:45.517Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "zero-size-interactive",
+      "message": "Interactive element has zero size and cannot be tapped/clicked: a \"The estate\". Check for display/width/height CSS collapsing it or content that never rendered.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "a \"The estate\""
+      },
+      "id": "c16f2495",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "zero-size-interactive",
+      "message": "Interactive element has zero size and cannot be tapped/clicked: a \"The model\". Check for display/width/height CSS collapsing it or content that never rendered.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "a \"The model\""
+      },
+      "id": "eaa3b6f5",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "zero-size-interactive",
+      "message": "Interactive element has zero size and cannot be tapped/clicked: a \"Packages\". Check for display/width/height CSS collapsing it or content that never rendered.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "a \"Packages\""
+      },
+      "id": "c92c1ab1",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "zero-size-interactive",
+      "message": "Interactive element has zero size and cannot be tapped/clicked: a \"Proposal studio\". Check for display/width/height CSS collapsing it or content that never rendered.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "a \"Proposal studio\""
+      },
+      "id": "5634a6a5",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "zero-size-interactive",
+      "message": "Interactive element has zero size and cannot be tapped/clicked: a \"Plan a visit\". Check for display/width/height CSS collapsing it or content that never rendered.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "a \"Plan a visit\""
+      },
+      "id": "6ac0aadd",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "network",
+      "severity": "major",
+      "type": "broken-svg",
+      "message": "Broken inline SVG (0×0 bounding box): div > nav > a:nth-of-type(6) > svg. Give the <svg> explicit width/height or a viewBox with CSS size so it actually renders.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "div > nav > a:nth-of-type(6) > svg"
+      },
+      "selector": "div > nav > a:nth-of-type(6) > svg",
+      "id": "e4f959ea",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "layout",
+      "severity": "minor",
+      "type": "clipped-text",
+      "message": "Text may be unintentionally clipped: label.sr-only \"Ask the concierge a question\" (content overflows its box with overflow hidden). Allow the container to grow, wrap, or scroll intentionally.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "label.sr-only \"Ask the concierge a question\""
+      },
+      "selector": "div:nth-of-type(2) > form > div:nth-of-type(2) > label",
+      "boundingBox": {
+        "x": 56,
+        "y": 3386,
+        "width": 1,
+        "height": 1
+      },
+      "id": "2e4efc4d",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "offscreen-interactive",
+      "message": "Interactive element is positioned off-screen and unreachable: a \"The estate\". Check transforms, absolute positioning and negative offsets.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "a \"The estate\""
+      },
+      "selector": "header > div > nav > a:nth-of-type(1)",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "id": "455b8bd4",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "offscreen-interactive",
+      "message": "Interactive element is positioned off-screen and unreachable: a \"The model\". Check transforms, absolute positioning and negative offsets.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "a \"The model\""
+      },
+      "selector": "header > div > nav > a:nth-of-type(2)",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "id": "d4102ab6",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "offscreen-interactive",
+      "message": "Interactive element is positioned off-screen and unreachable: a \"Packages\". Check transforms, absolute positioning and negative offsets.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "a \"Packages\""
+      },
+      "selector": "header > div > nav > a:nth-of-type(3)",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "id": "a562339c",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "offscreen-interactive",
+      "message": "Interactive element is positioned off-screen and unreachable: a \"Proposal studio\". Check transforms, absolute positioning and negative offsets.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "a \"Proposal studio\""
+      },
+      "selector": "header > div > nav > a:nth-of-type(4)",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "id": "238941ca",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "offscreen-interactive",
+      "message": "Interactive element is positioned off-screen and unreachable: a \"Plan a visit\". Check transforms, absolute positioning and negative offsets.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "a \"Plan a visit\""
+      },
+      "selector": "header > div > nav > a:nth-of-type(5)",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "id": "4d505d3c",
+      "timestamp": "2026-12-05T17:19:48.070Z"
+    },
+    {
+      "category": "links",
+      "severity": "minor",
+      "type": "stuck-disabled",
+      "message": "Interactive control is disabled with no obvious way to enable it: button \"Ask\". If it unlocks after input, make that discoverable; otherwise remove the disabled state.",
+      "route": "/",
+      "viewport": "tablet",
+      "details": {
+        "element": "button \"Ask\""
+      },
+      "selector": "div > form > div > button",
+      "id": "b1109067",
+      "timestamp": "2026-12-05T17:19:48.162Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-canonical",
+      "message": "Missing <link rel=\"canonical\">: duplicate URLs (query params, trailing slashes) can split ranking. Point canonical at the clean route URL.",
+      "route": "/",
+      "viewport": "tablet",
+      "id": "2d08f612",
+      "timestamp": "2026-12-05T17:19:48.164Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-opengraph",
+      "message": "Missing OpenGraph tags: og:title, og:description, og:image. Links shared to Slack/X/LinkedIn will unfurl with no (or scraped) preview. Add the full og: set.",
+      "route": "/",
+      "viewport": "tablet",
+      "id": "25b406e7",
+      "timestamp": "2026-12-05T17:19:48.164Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "zero-size-interactive",
+      "message": "Interactive element has zero size and cannot be tapped/clicked: a \"The estate\". Check for display/width/height CSS collapsing it or content that never rendered.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "a \"The estate\""
+      },
+      "id": "5738d487",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "zero-size-interactive",
+      "message": "Interactive element has zero size and cannot be tapped/clicked: a \"The model\". Check for display/width/height CSS collapsing it or content that never rendered.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "a \"The model\""
+      },
+      "id": "3ea07247",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "zero-size-interactive",
+      "message": "Interactive element has zero size and cannot be tapped/clicked: a \"Packages\". Check for display/width/height CSS collapsing it or content that never rendered.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "a \"Packages\""
+      },
+      "id": "164af093",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "zero-size-interactive",
+      "message": "Interactive element has zero size and cannot be tapped/clicked: a \"Proposal studio\". Check for display/width/height CSS collapsing it or content that never rendered.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "a \"Proposal studio\""
+      },
+      "id": "a20bf997",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "zero-size-interactive",
+      "message": "Interactive element has zero size and cannot be tapped/clicked: a \"Plan a visit\". Check for display/width/height CSS collapsing it or content that never rendered.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "a \"Plan a visit\""
+      },
+      "id": "017cf1af",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "layout",
+      "severity": "minor",
+      "type": "clipped-text",
+      "message": "Text may be unintentionally clipped: label.sr-only \"Ask the concierge a question\" (content overflows its box with overflow hidden). Allow the container to grow, wrap, or scroll intentionally.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "label.sr-only \"Ask the concierge a question\""
+      },
+      "selector": "div:nth-of-type(2) > form > div:nth-of-type(2) > label",
+      "boundingBox": {
+        "x": 40,
+        "y": 3883,
+        "width": 1,
+        "height": 1
+      },
+      "id": "af7e5c2b",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "offscreen-interactive",
+      "message": "Interactive element is positioned off-screen and unreachable: a \"The estate\". Check transforms, absolute positioning and negative offsets.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "a \"The estate\""
+      },
+      "selector": "header > div > nav > a:nth-of-type(1)",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "id": "a374da86",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "offscreen-interactive",
+      "message": "Interactive element is positioned off-screen and unreachable: a \"The model\". Check transforms, absolute positioning and negative offsets.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "a \"The model\""
+      },
+      "selector": "header > div > nav > a:nth-of-type(2)",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "id": "b5d82c70",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "offscreen-interactive",
+      "message": "Interactive element is positioned off-screen and unreachable: a \"Packages\". Check transforms, absolute positioning and negative offsets.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "a \"Packages\""
+      },
+      "selector": "header > div > nav > a:nth-of-type(3)",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "id": "064e8406",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "offscreen-interactive",
+      "message": "Interactive element is positioned off-screen and unreachable: a \"Proposal studio\". Check transforms, absolute positioning and negative offsets.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "a \"Proposal studio\""
+      },
+      "selector": "header > div > nav > a:nth-of-type(4)",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "id": "1c7375ac",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "layout",
+      "severity": "major",
+      "type": "offscreen-interactive",
+      "message": "Interactive element is positioned off-screen and unreachable: a \"Plan a visit\". Check transforms, absolute positioning and negative offsets.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "a \"Plan a visit\""
+      },
+      "selector": "header > div > nav > a:nth-of-type(5)",
+      "boundingBox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "id": "700449b6",
+      "timestamp": "2026-12-05T17:19:50.698Z"
+    },
+    {
+      "category": "links",
+      "severity": "minor",
+      "type": "stuck-disabled",
+      "message": "Interactive control is disabled with no obvious way to enable it: button \"Ask\". If it unlocks after input, make that discoverable; otherwise remove the disabled state.",
+      "route": "/",
+      "viewport": "mobile",
+      "details": {
+        "element": "button \"Ask\""
+      },
+      "selector": "div > form > div > button",
+      "id": "c781e93d",
+      "timestamp": "2026-12-05T17:19:50.785Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-canonical",
+      "message": "Missing <link rel=\"canonical\">: duplicate URLs (query params, trailing slashes) can split ranking. Point canonical at the clean route URL.",
+      "route": "/",
+      "viewport": "mobile",
+      "id": "429d78d0",
+      "timestamp": "2026-12-05T17:19:50.786Z"
+    },
+    {
+      "category": "seo",
+      "severity": "minor",
+      "type": "missing-opengraph",
+      "message": "Missing OpenGraph tags: og:title, og:description, og:image. Links shared to Slack/X/LinkedIn will unfurl with no (or scraped) preview. Add the full og: set.",
+      "route": "/",
+      "viewport": "mobile",
+      "id": "83994995",
+      "timestamp": "2026-12-05T17:19:50.786Z"
+    }
+  ],
+  "health": {
+    "score": 83,
+    "grade": "B",
+    "byTrap": [
+      {
+        "trap": "console",
+        "label": "Console & Framework Runtime",
+        "score": 100,
+        "grade": "A+",
+        "issues": 0,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 0
+        }
+      },
+      {
+        "trap": "network",
+        "label": "Network & Asset Integrity",
+        "score": 90,
+        "grade": "A-",
+        "issues": 1,
+        "bySeverity": {
+          "critical": 0,
+          "major": 1,
+          "minor": 0
+        }
+      },
+      {
+        "trap": "layout",
+        "label": "Layout, Responsive Geometry & Collision",
+        "score": 0,
+        "grade": "F",
+        "issues": 23,
+        "bySeverity": {
+          "critical": 0,
+          "major": 20,
+          "minor": 3
+        }
+      },
+      {
+        "trap": "accessibility",
+        "label": "Accessibility (WCAG 2.1 AA) & Keyboard Focus",
+        "score": 100,
+        "grade": "A+",
+        "issues": 0,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 0
+        }
+      },
+      {
+        "trap": "performance",
+        "label": "Performance & Core Web Vitals",
+        "score": 100,
+        "grade": "A+",
+        "issues": 0,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 0
+        }
+      },
+      {
+        "trap": "links",
+        "label": "Safe Interactive & Link Integrity",
+        "score": 91,
+        "grade": "A-",
+        "issues": 3,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 3
+        }
+      },
+      {
+        "trap": "seo",
+        "label": "SEO, Metadata & Social Graph",
+        "score": 82,
+        "grade": "B-",
+        "issues": 6,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 6
+        }
+      },
+      {
+        "trap": "theme",
+        "label": "Dark / Light Theme Emulation",
+        "score": 100,
+        "grade": "A+",
+        "issues": 0,
+        "bySeverity": {
+          "critical": 0,
+          "major": 0,
+          "minor": 0
+        }
+      }
+    ]
+  },
+  "summary": {
+    "routesCrawled": 1,
+    "interactionsTested": 0,
+    "interactionsSkipped": 0,
+    "interactionsFailed": 0,
+    "totalIssues": 33,
+    "bySeverity": {
+      "critical": 0,
+      "major": 21,
+      "minor": 12
+    },
+    "byCategory": {
+      "console": 0,
+      "network": 1,
+      "layout": 23,
+      "accessibility": 0,
+      "performance": 0,
+      "interaction": 0,
+      "navigation": 0,
+      "links": 3,
+      "seo": 6,
+      "theme": 0
+    },
+    "healthScore": 83,
+    "grade": "B"
+  }
+}

@@ -44,12 +44,13 @@ test("records the customer journey", async ({ page }) => {
 
   // ?intro=1 forces the film past the automation gate so the journey records it
   await page.goto("/?intro=1");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("A lakeside estate");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Through the glass.");
 
   const opening = page.getByRole("region", { name: /film introduction/i });
   await expect(opening).toBeVisible();
-  await page.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > 1);
+  await expect(page.locator(".glass-threshold__stage")).toHaveAttribute("data-playing", "true");
   await page.screenshot({ path: path.join(artifacts, "vistaglass-arrival-film.png") });
+  await expect(page.getByRole("status").filter({ hasText: "Ceremony aisle" })).toBeVisible();
   await expect(opening).toHaveCount(0, { timeout: 10_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-arrival-desktop.png") });

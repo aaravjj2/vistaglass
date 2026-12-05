@@ -25,11 +25,11 @@ test.describe("Vistaglass arrival experience", () => {
     await page.goto("/");
     await dismissIntro(page);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "A lakeside estate",
+      "Through the glass.",
     );
-    await expect(page.locator(".hero__media img")).toHaveAttribute(
+    await expect(page.locator(".glass-threshold__image--shore")).toHaveAttribute(
       "src",
-      "/estate/estate-hero.webp",
+      "/through-the-glass/shore.webp",
     );
     await expect(page.getByText("Conceptual architectural visualization · fictional estate").first()).toBeVisible();
 

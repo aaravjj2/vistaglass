@@ -6,11 +6,17 @@ import { answerQuestion, SUGGESTED_QUESTIONS, type Reply } from "../concierge-an
 import { ArrowIcon } from "./Brand.js";
 import { formatDate, formatMoney, formatMoneyRange } from "../format.js";
 import { proposalHref } from "../query.js";
-import { EstateImage } from "./EstateImage.js";
 
 type Occasion = "single" | "weekend" | "intimate" | "winter";
 type Style = "all_inclusive" | "venue_only";
 type Stage = "occasion" | "guests" | "style" | "date" | "result";
+
+const planningSteps = [
+  ["occasion", "Celebration"],
+  ["guests", "Guests and service"],
+  ["date", "Date"],
+  ["result", "Estimate"],
+] as const;
 
 type ChatEntry =
   | { id: number; role: "user"; text: string }
@@ -100,6 +106,15 @@ export function Concierge() {
   const [draft, setDraft] = useState("");
   const threadRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const moveFocus = useRef(false);
+  const activeStep = stage === "style" ? "guests" : stage;
+
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    controlsRef.current?.querySelector<HTMLElement>("button:not(:disabled), a, input")?.focus({ preventScroll: true });
+  }, [stage]);
 
   // Keep the newest message in view inside the thread, without moving the page.
   useEffect(() => {
@@ -152,27 +167,32 @@ export function Concierge() {
     };
   }, [stage, recommendedId, eventDate, guestCount]);
 
+  function nextStage(next: Stage) {
+    moveFocus.current = Boolean(controlsRef.current?.contains(document.activeElement));
+    setStage(next);
+  }
+
   function chooseOccasion(value: Occasion) {
     setOccasion(value);
     setStyle(value === "single" ? null : value === "winter" ? "venue_only" : null);
     setEventDate(value === "winter" ? "2028-02-12" : "2027-10-16");
     setGuestCount(value === "intimate" ? 20 : 140);
-    setStage("guests");
+    nextStage("guests");
   }
 
   function chooseGuests(value: number) {
     setGuestCount(clampGuests(value));
-    setStage(occasion === "single" ? "style" : "date");
+    nextStage(occasion === "single" ? "style" : "date");
   }
 
   function chooseStyle(value: Style) {
     setStyle(value);
-    setStage("date");
+    nextStage("date");
   }
 
   function chooseDate(value: string) {
     setEventDate(value);
-    setStage("result");
+    nextStage("result");
   }
 
   function ask(question: string) {
@@ -242,28 +262,24 @@ export function Concierge() {
     occasion === "winter" ? DATE_CHOICES.filter((choice) => choice.value === "2028-01-15") : DATE_CHOICES;
 
   return (
-    <section className="concierge-section" id="concierge" aria-labelledby="concierge-title">
+    <section className="concierge-section" id="concierge" aria-labelledby="concierge-title" tabIndex={-1} data-step={stage}>
       <div className="concierge-section__intro">
         <p className="eyebrow">The concierge</p>
-        <h2 id="concierge-title">
-          What kind of day
-          <br />
-          <em>are you planning?</em>
-        </h2>
+        <h2 id="concierge-title">Plan a wedding by the lake.</h2>
         <p className="concierge-section__lede">
           Find a collection that fits your celebration and see a planning estimate for your date and guest count.
         </p>
-        <div className="concierge-section__image">
-          <EstateImage name="lakeside-bungalow" alt="A private bungalow overlooking the lake at dusk."
-            width={1672} height={941} sizes="(max-width: 980px) 100vw, 42vw" />
-          <span>Overnight by the lake</span>
-        </div>
+        <ol className="concierge__progress" aria-label="Planning progress">
+          {planningSteps.map(([step, label]) => (
+            <li key={step} aria-current={step === activeStep ? "step" : undefined}>{label}</li>
+          ))}
+        </ol>
       </div>
 
       <div className="concierge" aria-label="Guided proposal concierge">
         <div className="concierge__head">
           <div>
-            <p>Wedding concierge</p>
+            <p>Your wedding plan</p>
           </div>
           <button type="button" className="text-button" onClick={reset}>
             Start over
@@ -409,7 +425,7 @@ export function Concierge() {
           )}
         </div>
 
-        <div className="concierge__controls">
+        <div className="concierge__controls" ref={controlsRef}>
           {stage === "occasion" && (
             <div className="concierge__choices" role="group" aria-label="Choose an occasion">
               {OCCASIONS.map((option) => (
@@ -421,6 +437,7 @@ export function Concierge() {
                 >
                   <strong>{option.label}</strong>
                   <span>{option.note}</span>
+                  <ArrowIcon />
                 </button>
               ))}
             </div>
@@ -521,7 +538,7 @@ export function Concierge() {
                     className="text-button"
                     onClick={() => {
                       setEventDate("2028-01-15");
-                      setStage("result");
+                      nextStage("result");
                     }}
                   >
                     Try a published winter date

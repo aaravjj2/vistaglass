@@ -38,9 +38,9 @@ test("capture the arrival, estate, packages and proposal surfaces", async ({ pag
     fullPage: true,
   });
 
-  await page.locator(".cinema").scrollIntoViewIfNeeded();
+  await page.locator(".glass-threshold").scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  await page.locator(".cinema").screenshot({
+  await page.locator(".glass-threshold").screenshot({
     path: path.join(artifacts, "vistaglass-cinema.png"),
   });
 

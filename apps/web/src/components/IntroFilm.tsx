@@ -1,4 +1,4 @@
-import { CinematicArrival } from "./CinematicArrival.js";
+import { ARRIVAL_SEEN_KEY, CinematicArrival } from "./CinematicArrival.js";
 
 /*
  * The opening film is now the rendered piece: a 12-second, 24 fps Blender film
@@ -10,8 +10,6 @@ import { CinematicArrival } from "./CinematicArrival.js";
 interface IntroFilmProps {
   onDone: () => void;
 }
-
-const SEEN_KEY = "vistaglass.arrival.seen.v1";
 
 export function IntroFilm({ onDone }: IntroFilmProps) {
   return <CinematicArrival onDone={onDone} />;
@@ -34,7 +32,7 @@ export function shouldPlayIntro(): boolean {
   if (navigator.webdriver) return false;
 
   try {
-    if (window.sessionStorage.getItem(SEEN_KEY)) return false;
+    if (window.sessionStorage.getItem(ARRIVAL_SEEN_KEY)) return false;
   } catch {
     /* private mode: the film simply plays again on a new tab */
   }

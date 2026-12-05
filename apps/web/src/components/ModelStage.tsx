@@ -93,6 +93,10 @@ interface StageHandle {
 export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<StageHandle | null>(null);
+  // the scene loads asynchronously; these mirror the latest UI state so a toggle
+  // pressed before the GLB arrives is applied to the model, not lost
+  const wireRef = useRef(false);
+  const moodRef = useRef<Mood>("dusk");
   const [status, setStatus] = useState<Status>("loading");
   const [progress, setProgress] = useState(0);
   const [spin, setSpin] = useState(true);
@@ -172,6 +176,17 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
 
     scene.fog = new THREE.Fog(PALETTES.dusk.fog, PALETTES.dusk.fogNear, PALETTES.dusk.fogFar);
 
+    const meshes: THREE.Mesh[] = [];
+    const materials = new Set<THREE.Material>();
+
+    const applyWire = (value: boolean) => {
+      for (const material of materials) {
+        if ("wireframe" in material) {
+          (material as THREE.MeshStandardMaterial).wireframe = value;
+        }
+      }
+    };
+
     const applyMood = (next: Mood) => {
       const palette = PALETTES[next];
       hemi.color.set(palette.hemiSky);
@@ -187,6 +202,11 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       (scene.fog as THREE.Fog).near = palette.fogNear;
       (scene.fog as THREE.Fog).far = palette.fogFar;
       renderer.toneMappingExposure = palette.exposure;
+      for (const material of materials) {
+        if (material instanceof THREE.MeshStandardMaterial) {
+          material.envMapIntensity = next === "day" ? 0.9 : 0.6;
+        }
+      }
 
       const gradient = gradientEnvironment(palette);
       if (gradient) {
@@ -197,10 +217,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
         environmentTexture = gradient;
       }
     };
-    applyMood("dusk");
-
-    const meshes: THREE.Mesh[] = [];
-    const materials = new Set<THREE.Material>();
+    applyMood(moodRef.current);
 
     const loader = new GLTFLoader();
     const draco = new DRACOLoader();
@@ -212,22 +229,19 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       src,
       (gltf) => {
         if (disposed) return;
-        const root = gltf.scene;
-        root.traverse((node) => {
+        gltf.scene.traverse((node) => {
           if (!(node instanceof THREE.Mesh)) return;
           meshes.push(node);
           node.castShadow = true;
           node.receiveShadow = true;
           const list = Array.isArray(node.material) ? node.material : [node.material];
-          for (const material of list) {
-            if (material instanceof THREE.MeshStandardMaterial) {
-              material.envMapIntensity = mood === "day" ? 0.9 : 0.6;
-            }
-            materials.add(material);
-          }
+          for (const material of list) materials.add(material);
         });
-        scene.add(root);
+        scene.add(gltf.scene);
         setStatus("ready");
+        // the toggles may already be set by the time the model lands
+        applyWire(wireRef.current);
+        applyMood(moodRef.current);
       },
       (event) => {
         if (event.total > 0) setProgress(Math.min(1, event.loaded / event.total));
@@ -278,6 +292,14 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
     };
     host.addEventListener("keydown", onKey);
 
+    // a lost context leaves a black canvas otherwise: surface it instead
+    const canvas = renderer.domElement;
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      setStatus("error");
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
+
     const resize = () => {
       const width = host.clientWidth;
       const height = host.clientHeight;
@@ -314,13 +336,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       setSpin: (value) => {
         controls.autoRotate = value;
       },
-      setWire: (value) => {
-        for (const material of materials) {
-          if ("wireframe" in material) {
-            (material as THREE.MeshStandardMaterial).wireframe = value;
-          }
-        }
-      },
+      setWire: applyWire,
       setMood: applyMood,
       reset: () => {
         camera.position.copy(START);
@@ -336,37 +352,33 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       intersection.disconnect();
       controls.removeEventListener("start", onStart);
       host.removeEventListener("keydown", onKey);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
       controls.dispose();
-      for (const mesh of meshes) {
-        mesh.geometry.dispose();
-      }
-      for (const material of materials) {
-        material.dispose();
-      }
+      for (const mesh of meshes) mesh.geometry.dispose();
+      for (const material of materials) material.dispose();
       environmentTexture?.dispose();
       environmentTarget?.dispose();
       pmrem.dispose();
       renderer.dispose();
-      if (renderer.domElement.parentElement === host) {
-        host.removeChild(renderer.domElement);
-      }
+      renderer.forceContextLoss();
+      if (canvas.parentElement === host) host.removeChild(canvas);
       handleRef.current = null;
     };
-    // three.js owns this scene for the lifetime of the component
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
   useEffect(() => {
-    handleRef.current?.setSpin(spin);
-  }, [spin]);
-
-  useEffect(() => {
+    wireRef.current = wire;
     handleRef.current?.setWire(wire);
   }, [wire]);
 
   useEffect(() => {
+    moodRef.current = mood;
     handleRef.current?.setMood(mood);
   }, [mood]);
+
+  useEffect(() => {
+    handleRef.current?.setSpin(spin);
+  }, [spin]);
 
   const reset = useCallback(() => {
     handleRef.current?.reset();
@@ -374,13 +386,15 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
 
   return (
     <div className="model-stage" data-mood={mood}>
-      <div
-        className="model-stage__viewport"
-        ref={hostRef}
-        tabIndex={0}
-        role="img"
-        aria-label="Interactive three-dimensional model of the Glass Pavilion, its terrace, the lakeside and the surrounding forest. Drag to orbit, scroll to zoom, or use the arrow keys."
-      >
+      <div className="model-stage__viewport">
+        <div
+          className="model-stage__host"
+          ref={hostRef}
+          tabIndex={0}
+          role="application"
+          aria-roledescription="3D model viewer"
+          aria-label="Interactive model of the Glass Pavilion, its terrace, the lakeside and the surrounding forest. Drag to orbit, scroll to zoom, or use the arrow keys."
+        />
         {status === "loading" && (
           <div className="model-stage__loader" role="status" aria-live="polite">
             <span className="model-stage__loader-label">Assembling the model</span>
@@ -392,8 +406,19 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
         )}
         {status === "error" && (
           <div className="model-stage__error" role="alert">
-            <p>The 3D model could not load in this browser.</p>
-            <p className="model-stage__error-note">The estate stills below carry the same architecture.</p>
+            <img
+              className="model-stage__error-image"
+              src="/estate/glass-chapel-evening.webp"
+              alt="The Glass Pavilion at dusk, lit from within."
+              width={1672}
+              height={941}
+            />
+            <div className="model-stage__error-copy">
+              <p>The interactive model could not start in this browser.</p>
+              <p className="model-stage__error-note">
+                WebGL is required to turn it. The estate page carries the same pavilion in stills.
+              </p>
+            </div>
           </div>
         )}
       </div>

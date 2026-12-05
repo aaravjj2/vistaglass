@@ -55,7 +55,7 @@ export function ModelPage() {
           </h2>
           <ModelStage />
           <div className="model-caption">
-            <span>179,936 triangles · 664 objects · 3.3 MB</span>
+            <span>179,599 triangles · 661 objects · 3.2 MB</span>
             <span>Built in Blender 5.2 · drawn with three.js</span>
           </div>
         </section>

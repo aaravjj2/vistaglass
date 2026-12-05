@@ -185,7 +185,11 @@ def prune(scene) -> None:
         name = obj.name.lower()
         if obj.type in {"LIGHT", "CAMERA", "SPEAKER"}:
             doomed.append(obj)
-        elif obj.type == "MESH" and ("mist" in name or "cyclorama" in name or "plinth" in name):
+        elif obj.type == "MESH" and (
+            "mist" in name or "cyclorama" in name or "plinth" in name or "template" in name
+        ):
+            # prototypes are authored at the origin: leaving them in puts a full
+            # grown oak and a shrub in the middle of the nave
             doomed.append(obj)
     for obj in doomed:
         bpy.data.objects.remove(obj, do_unlink=True)

@@ -52,7 +52,7 @@ fixes were:
 6. **Maquette presentation.** The model was a black blob with two-metre bokeh;
    the fix was a wider plinth, a real plate, a deeper stop and a lit interior.
 
-The three reviewed stills are `artifacts/cinematic/stills/`:
+The four reviewed stills are in `artifacts/cinematic/stills/`:
 
 - `vistaglass-a-approach.png` — 3/4 lake approach, mullion grid and interior.
 - `vistaglass-b-estate.png` — crane-up establishing shot across the lake.
@@ -81,18 +81,25 @@ WebP/JPEG poster, all in `apps/web/public/cinema/`.
 
 ## 4. Integration
 
-`apps/web/src/components/CinematicArrival.tsx` renders an overlay on `/` only.
+The landing page owns the state machine: `shouldPlayIntro()` in
+`apps/web/src/components/IntroFilm.tsx` decides once per mount, `IntroFilm`
+mounts `CinematicArrival` (the film overlay), and the hero carries a **Replay
+intro** control that mounts it again on demand.
 
-- **Skippable** — a 44 px skip control is focused on open; Escape, Enter, Space
-  or the button all dismiss it.
-- **No mandatory delay** — the hero is painted underneath immediately. If the
-  media has not reached `readyState >= 3` within 4 s, or errors, the overlay
-  dismisses itself. A hard 16 s ceiling guarantees it never lingers.
-- **Reduced motion** — `prefers-reduced-motion: reduce` and Save-Data both skip
-  the film entirely; the hero still is the fallback.
-- **No replay** — a session-storage flag is written when the film starts, so
-  moving between `/`, `/estate`, `/packages`, `/proposal` and `/tour` never
-  replays it.
+- **Skippable** — the skip control is focused on open; Escape, Enter, Space, a
+  click anywhere or the button all dismiss it.
+- **No mandatory delay** — the hero is painted underneath immediately. The film
+  is asked to `play()` explicitly, so a refused autoplay dismisses the overlay
+  instead of leaving the poster on screen; if the media has not started within
+  4 s, or errors, it dismisses itself. A hard 16 s ceiling guarantees it never
+  lingers.
+- **Reduced motion** — `prefers-reduced-motion: reduce` (and `navigator.webdriver`)
+  skip the film entirely; the hero still is the fallback. `?intro=1` forces it on
+  for the end-to-end tests, `?nointro` turns it off.
+- **No replay** — a session-storage flag (`ARRIVAL_SEEN_KEY`) is written when the
+  film starts and read by `shouldPlayIntro`, so moving between `/`, `/estate`,
+  `/packages`, `/proposal`, `/tour` and `/model` never replays it. The explicit
+  replay control is the only way to see it twice.
 - **Seamless hand-off** — the overlay fades over 700 ms onto the already-rendered
   hero, whose primary action is the concierge.
 - Scroll is locked only while the overlay is visible, and restored on unmount.
@@ -120,8 +127,8 @@ not only filmed but inspectable.
   Principled BSDF carrying the art-directed base colour, roughness and metalness;
   glass becomes alpha-blended, practicals stay emissive, and only organic
   geometry gets per-vertex tonal variation.
-- **Compression** — Draco, quantised positions, no UVs or tangents: 179,936
-  triangles in 3.3 MB.
+- **Compression** — Draco, quantised positions, no UVs or tangents: 179,599
+  triangles in 3.2 MB.
 
 The viewer (`apps/web/src/components/ModelStage.tsx`) is a lazy-loaded three.js
 route. It adds orbit/zoom with damping, a starting architectural three-quarter

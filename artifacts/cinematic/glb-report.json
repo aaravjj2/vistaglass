@@ -1,9 +1,9 @@
 {
-  "objects": 664,
-  "triangles": 179936,
+  "objects": 661,
+  "triangles": 179599,
   "materials": 33,
-  "bytes": 3434104,
-  "megabytes": 3.28,
+  "bytes": 3311344,
+  "megabytes": 3.16,
   "decimated": [
     "PlanterShrub-4.6:544->170",
     "PlanterShrub4.6:544->170",
@@ -18,7 +18,7 @@
     "Reed1.001:44->12",
     "Reed2.001:44->12"
   ],
-  "seconds": 2.1,
+  "seconds": 1.0,
   "bounds": {
     "min": [
       -78.0,

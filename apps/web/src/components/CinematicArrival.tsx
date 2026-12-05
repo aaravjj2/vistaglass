@@ -1,34 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const STORAGE_KEY = "vistaglass.arrival.seen.v1";
+export const ARRIVAL_SEEN_KEY = "vistaglass.arrival.seen.v1";
 const FADE_MS = 700;
 const START_GRACE_MS = 4000;
 const MAX_DURATION_MS = 16000;
 
-type Phase = "idle" | "playing" | "closing" | "closed";
+type Phase = "playing" | "closing" | "closed";
 
-export const CINEMA_SOURCES = {
+const CINEMA_SOURCES = {
   webm: "/cinema/vistaglass-estate-revealed.webm",
   mp4: "/cinema/vistaglass-estate-revealed.mp4",
   poster: "/cinema/vistaglass-estate-revealed-poster.webp",
 } as const;
 
-export function introAllowed(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    if (window.sessionStorage.getItem(STORAGE_KEY)) return false;
-  } catch {
-    return false;
-  }
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (connection?.saveData) return false;
-  return true;
-}
-
 function rememberPlayed() {
   try {
-    window.sessionStorage.setItem(STORAGE_KEY, "1");
+    window.sessionStorage.setItem(ARRIVAL_SEEN_KEY, "1");
   } catch {
     /* private mode: the film simply plays again on a new tab */
   }
@@ -40,9 +27,9 @@ function rememberPlayed() {
  * - Never blocks the page: the hero renders underneath and the film is skippable
  *   at any moment, by button, by click-anywhere or with Escape.
  * - Plays once per browser session, so internal navigation never replays it.
- * - `prefers-reduced-motion` (and Save-Data) fall back to the hero still.
- * - If the media cannot start or errors, it dismisses itself rather than holding
- *   the visitor in front of a loading state.
+ * - `prefers-reduced-motion` falls back to the hero still (see `shouldPlayIntro`).
+ * - If the media cannot start, is refused by the autoplay policy, or errors, it
+ *   dismisses itself rather than holding the visitor in front of a loading state.
  */
 export function CinematicArrival({ onDone }: { onDone?: () => void } = {}) {
   const [phase, setPhase] = useState<Phase>("playing");
@@ -101,11 +88,19 @@ export function CinematicArrival({ onDone }: { onDone?: () => void } = {}) {
     return () => window.clearTimeout(limit);
   }, [phase, finish]);
 
+  // autoplay can be refused outright; ask explicitly and give up rather than
+  // sitting on the poster until the hard ceiling
   useEffect(() => {
     if (phase !== "playing" || started) return;
+    const video = videoRef.current;
+    if (!video) return;
+    const attempt = video.play();
+    if (attempt && typeof attempt.catch === "function") {
+      attempt.catch(() => finish());
+    }
     const grace = window.setTimeout(() => {
-      const video = videoRef.current;
-      if (!video || video.readyState < 3) finish();
+      const current = videoRef.current;
+      if (!current || current.paused || current.readyState < 2) finish();
     }, START_GRACE_MS);
     return () => window.clearTimeout(grace);
   }, [phase, started, finish]);

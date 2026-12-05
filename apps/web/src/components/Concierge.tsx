@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import type { PackageId, QuoteRequest, QuoteResult } from "@vistaglass/domain";
 import { fetchCatalog, fetchQuote, type CatalogResponse } from "../api.js";
+import { answerQuestion, SUGGESTED_QUESTIONS, type Reply } from "../concierge-answers.js";
 import { ArrowIcon } from "./Brand.js";
 import { formatDate, formatMoney, formatMoneyRange } from "../format.js";
 import { proposalHref } from "../query.js";
@@ -10,6 +11,23 @@ import { EstateImage } from "./EstateImage.js";
 type Occasion = "single" | "weekend" | "intimate" | "winter";
 type Style = "all_inclusive" | "venue_only";
 type Stage = "occasion" | "guests" | "style" | "date" | "result";
+
+type ChatEntry =
+  | { id: number; role: "user"; text: string }
+  | {
+      id: number;
+      role: "assistant";
+      reply: Reply;
+      pricing?: boolean;
+      quote?: QuoteResult;
+      error?: string;
+    };
+
+interface ChatMemory {
+  packageId?: PackageId;
+  guestCount?: number;
+  eventDate?: string;
+}
 
 const OCCASIONS: Array<{ value: Occasion; label: string; note: string }> = [
   { value: "single", label: "A single-day wedding", note: "Ceremony and reception in one day" },
@@ -77,6 +95,17 @@ export function Concierge() {
   const [quote, setQuote] = useState<QuoteResult | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
+  const [chat, setChat] = useState<ChatEntry[]>([]);
+  const [memory, setMemory] = useState<ChatMemory>({});
+  const [draft, setDraft] = useState("");
+  const threadRef = useRef<HTMLDivElement>(null);
+  const nextId = useRef(1);
+
+  // Keep the newest message in view inside the thread, without moving the page.
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (thread && chat.length > 0) thread.scrollTop = thread.scrollHeight;
+  }, [chat]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -146,7 +175,57 @@ export function Concierge() {
     setStage("result");
   }
 
+  function ask(question: string) {
+    const text = question.trim();
+    if (!text) return;
+    const pastGuests = stage !== "occasion" && stage !== "guests";
+    const reply = answerQuestion(text, {
+      catalog,
+      packageId: memory.packageId ?? (stage === "result" ? recommendedId : undefined),
+      guestCount: memory.guestCount ?? (pastGuests ? guestCount : undefined),
+      eventDate: memory.eventDate ?? (stage === "result" ? eventDate : undefined),
+      today: new Date().toISOString().slice(0, 10),
+    });
+    setMemory((current) => ({
+      packageId: reply.packageId ?? current.packageId,
+      guestCount: reply.guestCount ?? current.guestCount,
+      eventDate: reply.eventDate ?? current.eventDate,
+    }));
+
+    const userId = nextId.current++;
+    const answerId = nextId.current++;
+    setChat((current) => [
+      ...current,
+      { id: userId, role: "user", text },
+      { id: answerId, role: "assistant", reply, pricing: Boolean(reply.quote) },
+    ]);
+    setDraft("");
+
+    if (reply.quote) {
+      const update = (patch: Partial<Extract<ChatEntry, { role: "assistant" }>>) =>
+        setChat((current) =>
+          current.map((entry) => (entry.id === answerId && entry.role === "assistant" ? { ...entry, ...patch } : entry)),
+        );
+      fetchQuote(reply.quote)
+        .then((result) => update({ pricing: false, quote: result }))
+        .catch((error: unknown) =>
+          update({
+            pricing: false,
+            error: error instanceof Error ? error.message : "The pricing core could not price that request.",
+          }),
+        );
+    }
+  }
+
+  function submitQuestion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    ask(draft);
+  }
+
   function reset() {
+    setChat([]);
+    setMemory({});
+    setDraft("");
     setStage("occasion");
     setOccasion(null);
     setStyle(null);
@@ -203,14 +282,20 @@ export function Concierge() {
             <span className="concierge__status">
               <span aria-hidden="true" /> Guided concierge
             </span>
-            <p>Deterministic recommendations · live pricing</p>
+            <p>Guided questions, or ask your own · live pricing</p>
           </div>
           <button type="button" className="text-button" onClick={reset}>
             Start over
           </button>
         </div>
 
-        <div className="concierge__thread" role="log" aria-live="polite" aria-label="Concierge conversation">
+        <div
+          className="concierge__thread"
+          ref={threadRef}
+          role="log"
+          aria-live="polite"
+          aria-label="Concierge conversation"
+        >
           <div className="message message--assistant">
             <span className="message__role">Concierge</span>
             <p>
@@ -285,6 +370,61 @@ export function Concierge() {
                   "The estate will confirm the details that make this proposal yours."}
               </p>
             </div>
+          )}
+          {chat.map((entry) =>
+            entry.role === "user" ? (
+              <div className="message message--user" key={entry.id}>
+                <span className="message__role">You</span>
+                <p>{entry.text}</p>
+              </div>
+            ) : (
+              <div className="message message--assistant message--answer" key={entry.id}>
+                <span className="message__role">Concierge</span>
+                {entry.reply.lines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+                {entry.reply.bullets && (
+                  <ul className="message__list">
+                    {entry.reply.bullets.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+                {entry.pricing && <p className="message__small">Asking the pricing core…</p>}
+                {entry.quote && (
+                  <p className="message__price">
+                    <strong>{formatMoneyRange(entry.quote.totalLowCents, entry.quote.totalHighCents)}</strong>
+                    <span>
+                      {formatMoney(entry.quote.perGuestLowCents)}–{formatMoney(entry.quote.perGuestHighCents)} per guest ·
+                      live planning estimate
+                    </span>
+                  </p>
+                )}
+                {entry.error && (
+                  <p className="message__error">
+                    The pricing core couldn't price that: {entry.error}
+                  </p>
+                )}
+                {entry.reply.links && (
+                  <p className="message__links">
+                    {entry.reply.links.map((link) => (
+                      <Link className="text-link" to={link.to} key={link.to}>
+                        {link.label}
+                      </Link>
+                    ))}
+                  </p>
+                )}
+                {entry.reply.suggestions && (
+                  <div className="concierge__chips message__suggestions" role="group" aria-label="Example questions">
+                    {entry.reply.suggestions.map((question) => (
+                      <button type="button" className="chip" key={question} onClick={() => ask(question)}>
+                        {question}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ),
           )}
         </div>
 
@@ -445,6 +585,38 @@ export function Concierge() {
             </div>
           )}
         </div>
+
+        <form className="concierge__ask" onSubmit={submitQuestion}>
+          {chat.length === 0 && (
+            <div className="concierge__ask-ideas" role="group" aria-label="Example questions">
+              {SUGGESTED_QUESTIONS.slice(0, 3).map((question) => (
+                <button type="button" className="chip" key={question} onClick={() => ask(question)}>
+                  {question}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="concierge__ask-row">
+            <label className="sr-only" htmlFor="concierge-question">
+              Ask the concierge a question
+            </label>
+            <input
+              id="concierge-question"
+              type="text"
+              autoComplete="off"
+              maxLength={240}
+              placeholder="Ask your own question…"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <button type="submit" className="button button--dark" disabled={!draft.trim()}>
+              Ask
+            </button>
+          </div>
+          <p className="concierge__ask-note">
+            Answers come from the published packages; prices come from the live pricing core.
+          </p>
+        </form>
       </div>
     </section>
   );

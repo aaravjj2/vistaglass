@@ -1,0 +1,171 @@
+/* Concierge: free-text questions answered from the catalogue. */
+
+.message p + p {
+  margin-top: 6px;
+}
+
+.message--answer {
+  max-width: 94%;
+}
+
+.message__list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.message__list li {
+  position: relative;
+  padding-left: 16px;
+  color: var(--ink-soft);
+}
+
+.message__list li::before {
+  position: absolute;
+  top: 0.75em;
+  left: 0;
+  width: 7px;
+  height: 1px;
+  background: var(--champagne);
+  content: "";
+}
+
+.message__price {
+  display: grid;
+  gap: 2px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--champagne);
+  background: #fbf7ef;
+}
+
+.message .message__price strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.message__price span {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.message__error {
+  margin-top: 10px;
+  color: var(--error);
+}
+
+.message__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 8px;
+}
+
+.message__links .text-link {
+  position: relative;
+}
+
+/* A 44px tap area around the short underlined link. */
+.message__links .text-link::after {
+  position: absolute;
+  inset: -10px -6px;
+  content: "";
+}
+
+.message__suggestions {
+  margin-top: 12px;
+}
+
+.concierge__ask {
+  display: grid;
+  gap: 10px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.concierge__ask-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.concierge__ask .chip,
+.message__suggestions .chip {
+  min-height: 44px;
+  text-align: left;
+}
+
+.concierge__ask-row {
+  display: flex;
+  gap: 8px;
+}
+
+.concierge__ask-row input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  padding: 0 14px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.concierge__ask-row input::placeholder {
+  color: var(--ink-muted);
+}
+
+.concierge__ask-row input:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 1px;
+}
+
+.concierge__ask-row .button {
+  min-height: 48px;
+  padding: 0 22px;
+}
+
+.concierge__ask-row .button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.concierge__ask-note {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .concierge__ask {
+    padding: 14px 18px 18px;
+  }
+}
+
+/* While the panel is pinned beside the copy, keep it within the screen:
+   the conversation gives up height first and scrolls on its own. */
+@media (min-width: 1081px) {
+  .concierge {
+    display: flex;
+    max-height: calc(100vh - 136px);
+    flex-direction: column;
+  }
+
+  .concierge__thread {
+    flex: 1 1 auto;
+    min-height: 180px;
+    max-height: none;
+  }
+
+  .concierge__head,
+  .concierge__controls,
+  .concierge__ask {
+    flex: 0 0 auto;
+  }
+}

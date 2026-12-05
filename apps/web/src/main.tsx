@@ -4,6 +4,9 @@ import { BrowserRouter } from "react-router-dom";
 import { App } from "./App.js";
 import "./styles.css";
 import "./pages.css";
+import "./proposal-day.css";
+import "./packages-day.css";
+import "./concierge-chat.css";
 import "./cinema.css";
 
 createRoot(document.getElementById("root")!).render(

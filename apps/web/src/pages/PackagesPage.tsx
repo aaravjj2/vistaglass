@@ -35,6 +35,74 @@ const PACKAGE_IMAGES: Record<PackageId, { image: string; alt: string }> = {
   },
 };
 
+type MomentId = "before" | "morning" | "ceremony" | "evening" | "stay";
+type MomentState = "included" | "optional" | "none";
+
+const DAY_MOMENTS: { id: MomentId; label: string; hint: string }[] = [
+  { id: "before", label: "Before", hint: "Planning & setup" },
+  { id: "morning", label: "Morning", hint: "Getting ready" },
+  { id: "ceremony", label: "Ceremony", hint: "The vows" },
+  { id: "evening", label: "Evening", hint: "Reception" },
+  { id: "stay", label: "Stay", hint: "Overnight & extra days" },
+];
+
+const STATE_TEXT: Record<MomentState, string> = {
+  included: "included",
+  optional: "optional add-on",
+  none: "not in this package",
+};
+
+/** Places a published inclusion on the day. Presentation only: the text itself is unchanged. */
+function momentsFor(item: string): MomentId[] {
+  const t = item.toLowerCase();
+  if (t.includes("everything in venue-only")) return ["morning", "ceremony", "evening"];
+  if (t.includes("estate buyout")) return ["morning", "ceremony", "evening", "stay"];
+  if (/welcome|rehearsal|brunch/.test(t)) return ["before", "stay"];
+  if (/planning meeting|setup/.test(t)) return ["before"];
+  if (/suites|coffee/.test(t)) return ["morning"];
+  if (/ceremony and reception|access windows|events team|micro-event window/.test(t)) return ["ceremony", "evening"];
+  if (/cake and officiant/.test(t)) return ["ceremony", "evening"];
+  if (/lodging|canopy village|treehouse|bonus day/.test(t)) return ["stay"];
+  if (/ceremony|officiant|bouquet|rain backup/.test(t)) return ["ceremony"];
+  return ["evening"];
+}
+
+function isOptional(item: string): boolean {
+  return /^optional\b|\bavailable$/i.test(item.trim());
+}
+
+function shapeOfDay(pkg: PackageDefinition) {
+  return DAY_MOMENTS.map((moment) => {
+    let state: MomentState = "none";
+    let continuesFrom: string | null = null;
+    const items: string[] = [];
+    for (const item of pkg.inclusions) {
+      const placed = momentsFor(item);
+      if (!placed.includes(moment.id)) continue;
+      if (isOptional(item)) {
+        if (state === "none") state = "optional";
+      } else {
+        state = "included";
+      }
+      // List each inclusion once, under the first part of the day it touches.
+      if (placed[0] === moment.id) items.push(item);
+      else continuesFrom ??= DAY_MOMENTS.find((m) => m.id === placed[0])?.label ?? null;
+    }
+    return { ...moment, state, items, continuesFrom };
+  });
+}
+
+function DayStrip({ pkg }: { pkg: PackageDefinition }) {
+  const day = shapeOfDay(pkg);
+  return (
+    <span className="pk-strip" role="img" aria-label={day.map((m) => `${m.label}: ${STATE_TEXT[m.state]}`).join(", ")}>
+      {day.map((m) => (
+        <span className={`pk-strip__seg pk-strip__seg--${m.state}`} key={m.id} title={`${m.label}: ${STATE_TEXT[m.state]}`} />
+      ))}
+    </span>
+  );
+}
+
 const COMPARE_ROWS = [
   ["tier", "Tier"],
   ["purpose", "Best for"],
@@ -159,39 +227,89 @@ export function PackagesPage() {
           </div>
         )}
 
-        <section className="packages-grid page-shell" aria-label="Published wedding packages">
+        <section className="pk-list page-shell" aria-label="Published wedding packages">
+          <div className="pk-legend">
+            <p>
+              Each package laid against the same day, from its published inclusions.
+            </p>
+            <ul aria-label="Legend">
+              <li><span className="pk-swatch pk-swatch--included" aria-hidden="true" />Included</li>
+              <li><span className="pk-swatch pk-swatch--optional" aria-hidden="true" />Optional add-on</li>
+              <li><span className="pk-swatch" aria-hidden="true" />Not in this package</li>
+            </ul>
+            <a className="pk-legend__jump" href="#compare-title">
+              Compare{selected.length > 0 ? ` (${selected.length})` : ""}
+              <span aria-hidden="true"> ↓</span>
+            </a>
+          </div>
+
           {packages.map((pkg) => {
             const image = PACKAGE_IMAGES[pkg.id];
             const isSelected = selected.includes(pkg.id);
             const atLimit = selected.length >= 3 && !isSelected;
+            const day = shapeOfDay(pkg);
             return (
-              <article className={`package-card ${isSelected ? "package-card--selected" : ""}`} key={pkg.id}>
-                <div className="package-card__media">
+              <article
+                className={`pk-band ${isSelected ? "pk-band--selected" : ""}`}
+                key={pkg.id}
+                aria-labelledby={`pk-${pkg.id}`}
+              >
+                <div className="pk-band__media">
                   <EstateImage
                     name={image.image}
                     alt={image.alt}
                     width={pkg.id === "venue_only" || pkg.id === "momentum" ? 1536 : 1672}
                     height={pkg.id === "venue_only" || pkg.id === "momentum" ? 1024 : 941}
-                    sizes="(max-width: 760px) 100vw, (max-width: 1180px) 50vw, 33vw"
+                    sizes="(max-width: 1080px) 100vw, 280px"
                   />
-                  <span className="package-card__tier">{pkg.tier}</span>
+                  <span className="pk-band__tier">{pkg.tier}</span>
                 </div>
-                <div className="package-card__body">
-                  <div className="package-card__head">
-                    <div>
-                      <p className="package-card__eyebrow">{pkg.eyebrow}</p>
-                      <h2>{pkg.name}</h2>
-                    </div>
-                    <p className="package-card__capacity">{pkg.capacityNote}</p>
+
+                <div className="pk-band__head">
+                  <div>
+                    <p className="pk-band__eyebrow">{pkg.eyebrow}</p>
+                    <h2 id={`pk-${pkg.id}`}>{pkg.name}</h2>
+                    <p className="pk-band__description">{pkg.description}</p>
                   </div>
-                  <p className="package-card__price">{pkg.pricingSummary}</p>
-                  <p className="package-card__description">{pkg.description}</p>
-                  <ul className="package-card__inclusions">
-                    {pkg.inclusions.slice(0, 3).map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                  <p className="package-card__boundary">{pkg.boundaries[0]}</p>
+                  <dl className="pk-band__terms">
+                    <dt className="sr-only">Published pricing</dt>
+                    <dd className="pk-band__price">{pkg.pricingSummary}</dd>
+                    <dt className="sr-only">Capacity</dt>
+                    <dd>{pkg.capacityNote}</dd>
+                  </dl>
+                </div>
+
+                <ol className="pk-day" aria-label={`${pkg.name} across the day`}>
+                  {day.map((moment) => (
+                    <li className={`pk-day__moment pk-day__moment--${moment.state}`} key={moment.id}>
+                      <span className="pk-day__bar" aria-hidden="true" />
+                      <p className="pk-day__label">
+                        {moment.label}
+                        <span className="pk-day__hint">{moment.hint}</span>
+                        <span className="sr-only">: {STATE_TEXT[moment.state]}</span>
+                      </p>
+                      {moment.items.length > 0 ? (
+                        <ul>
+                          {moment.items.map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="pk-day__none">
+                          {moment.state === "none"
+                            ? "Not in this package"
+                            : `Continues from ${moment.continuesFrom ?? "earlier"}`}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="pk-band__foot">
+                  <p className="pk-band__separate">
+                    <span>Separately</span>
+                    {pkg.boundaries[0]}
+                  </p>
                   <label className={`compare-toggle ${atLimit ? "compare-toggle--disabled" : ""}`}>
                     <input
                       type="checkbox"
@@ -199,9 +317,9 @@ export function PackagesPage() {
                       disabled={atLimit}
                       onChange={() => toggleCompare(pkg.id)}
                     />
-                    <span>{isSelected ? "Selected to compare" : "Add to compare"}</span>
+                    <span>{isSelected ? "Selected to compare" : atLimit ? "Compare is full (3)" : "Add to compare"}</span>
                   </label>
-                  <div className="package-card__actions">
+                  <div className="pk-band__actions">
                     <Link className="button button--dark" to={proposalHref(pkg.id)}>
                       Build this proposal
                       <ArrowIcon />
@@ -215,7 +333,7 @@ export function PackagesPage() {
             );
           })}
           {!catalog && !error && (
-            <div className="package-card package-card--skeleton" aria-hidden="true">
+            <div className="pk-band pk-band--skeleton" aria-hidden="true">
               <span />
               <span />
               <span />
@@ -253,6 +371,14 @@ export function PackagesPage() {
                     </tr>
                   </thead>
                   <tbody>
+                    <tr>
+                      <th scope="row">Shape of the day</th>
+                      {compared.map((pkg) => (
+                        <td key={pkg.id}>
+                          <DayStrip pkg={pkg} />
+                        </td>
+                      ))}
+                    </tr>
                     {COMPARE_ROWS.map(([key, label]) => (
                       <tr key={key}>
                         <th scope="row">{label}</th>

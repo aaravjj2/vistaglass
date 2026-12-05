@@ -41,15 +41,13 @@ test.describe("Vistaglass arrival experience", () => {
   });
 
   test("introduces the estate film once, skippably, and never replays it", async ({ page }) => {
-    await page.goto("/");
+    // ?intro=1 forces the film past the automation gate, so this proves it plays.
+    await page.goto("/?intro=1");
     const film = filmRegion(page);
-    // Either the film is running and offers a skip, or it has already fallen
-    // back to the hero. Both are acceptable; a blocking gate is not.
-    if (await film.isVisible().catch(() => false)) {
-      await expect(page.getByRole("button", { name: /skip introduction/i })).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(film).toBeHidden({ timeout: 5_000 });
-    }
+    await expect(film).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: /skip introduction/i })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(film).toBeHidden({ timeout: 5_000 });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     await page.goto("/estate");
@@ -110,7 +108,7 @@ test.describe("Vistaglass arrival experience", () => {
 
   test("compares packages and prepares a tour brief", async ({ page }) => {
     await page.goto("/packages");
-    await expect(page.locator(".package-card")).toHaveCount(6);
+    await expect(page.locator(".pk-band[aria-labelledby]")).toHaveCount(6);
     await page.getByRole("checkbox", { name: /add to compare/i }).first().click();
     await expect(page.locator(".compare-table")).toBeVisible();
 

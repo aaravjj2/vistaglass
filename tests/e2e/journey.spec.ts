@@ -41,7 +41,8 @@ test("records the customer journey", async ({ page }) => {
   test.setTimeout(300_000);
   await mkdir(artifacts, { recursive: true });
 
-  await page.goto("/");
+  // ?intro=1 forces the film past the automation gate so the journey records it
+  await page.goto("/?intro=1");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("A lakeside estate");
 
   await captureFilmThenSkip(page, "vistaglass-arrival-film.png");

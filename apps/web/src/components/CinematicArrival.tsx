@@ -44,8 +44,8 @@ function rememberPlayed() {
  * - If the media cannot start or errors, it dismisses itself rather than holding
  *   the visitor in front of a loading state.
  */
-export function CinematicArrival() {
-  const [phase, setPhase] = useState<Phase>(() => (introAllowed() ? "playing" : "closed"));
+export function CinematicArrival({ onDone }: { onDone?: () => void } = {}) {
+  const [phase, setPhase] = useState<Phase>("playing");
   const [started, setStarted] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const barRef = useRef<HTMLSpanElement | null>(null);
@@ -81,6 +81,10 @@ export function CinematicArrival() {
       document.body.style.overflow = previousOverflow;
     };
   }, [phase, finish]);
+
+  useEffect(() => {
+    if (phase === "closed") onDone?.();
+  }, [phase, onDone]);
 
   useEffect(() => {
     if (phase !== "closing") return;

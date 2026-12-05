@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type {
   PackageDefinition,
+  QuoteLine,
   QuoteRequest,
   QuoteResult,
 } from "@vistaglass/domain";
 import { ApiError, fetchCatalog, fetchQuote, type CatalogResponse } from "../api.js";
 import { ArrowIcon } from "../components/Brand.js";
+import { EstateImage } from "../components/EstateImage.js";
 import { SiteFooter } from "../components/SiteFooter.js";
 import { SiteHeader } from "../components/SiteHeader.js";
 import { formatDate, formatDateShort, formatMoney, formatMoneyRange } from "../format.js";
@@ -74,6 +76,76 @@ function offPeakDate(iso: string): string | null {
   return base.toISOString().slice(0, 10);
 }
 
+/* The weekend around the chosen date: Fri/Sat/Sun of that week, plus the chosen day if it is Mon–Thu. */
+function stripDatesFor(iso: string): string[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return [];
+  const date = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return [];
+  const weekday = date.getUTCDay();
+  const offsetToFriday = weekday === 5 ? 0 : weekday === 6 ? -1 : weekday === 0 ? -2 : 5 - weekday;
+  const friday = new Date(date);
+  friday.setUTCDate(friday.getUTCDate() + offsetToFriday);
+  const days = [0, 1, 2].map((step) => {
+    const day = new Date(friday);
+    day.setUTCDate(day.getUTCDate() + step);
+    return day.toISOString().slice(0, 10);
+  });
+  return days.includes(iso) ? days : [iso, ...days];
+}
+
+const weekdayShort = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
+const monthShort = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
+
+function dayParts(iso: string) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  return {
+    weekday: weekdayShort.format(date),
+    day: date.getUTCDate(),
+    month: monthShort.format(date),
+  };
+}
+
+type Moment = "estate" | "evening" | "stay" | "close" | "outside";
+
+function momentFor(line: QuoteLine): Moment {
+  if (line.category === "note") return "outside";
+  if (line.category === "lodging" || line.id.includes("cleaning") || line.id.includes("room")) {
+    return "stay";
+  }
+  if (
+    line.category === "catering" ||
+    line.category === "service" ||
+    line.category === "tax" ||
+    line.id.includes("bar")
+  ) {
+    return "evening";
+  }
+  if (line.id === "bonus-day") return "close";
+  return "estate";
+}
+
+function LineRow({ line }: { line: QuoteLine }) {
+  return (
+    <li
+      className={`dl-line ${line.tone === "credit" ? "dl-line--credit" : ""} ${
+        line.tone === "muted" ? "dl-line--muted" : ""
+      }`}
+    >
+      <span className="dl-line__label">
+        {line.label}
+        {line.note && <small>{line.note}</small>}
+      </span>
+      <span className="dl-line__amount">
+        {line.amountCents !== undefined && formatMoney(line.amountCents)}
+        {line.amountCents === undefined &&
+          line.lowCents !== undefined &&
+          line.highCents !== undefined &&
+          formatMoneyRange(line.lowCents, line.highCents)}
+      </span>
+    </li>
+  );
+}
+
 export function ProposalPage() {
   const location = useLocation();
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -85,6 +157,7 @@ export function ProposalPage() {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | null>(null);
+  const [dayQuotes, setDayQuotes] = useState<Record<string, QuoteResult>>({});
 
   const selectedPackage = packageFor(catalog, form.packageId);
   const capabilities = selectedPackage?.capabilities;
@@ -158,6 +231,38 @@ export function ProposalPage() {
     };
   }, [formKey, capabilities?.dayRates]);
 
+  const stripDates = useMemo(() => stripDatesFor(form.eventDate), [form.eventDate]);
+
+  /* Price the neighbouring days through the same quote endpoint, so each date shows a real delta. */
+  useEffect(() => {
+    if (!capabilities?.dayRates) {
+      setDayQuotes({});
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const others = stripDates.filter((date) => date !== form.eventDate);
+      void Promise.allSettled(
+        others.map((date) =>
+          fetchQuote({ ...form, eventDate: date }, controller.signal).then(
+            (result) => [date, result] as const,
+          ),
+        ),
+      ).then((results) => {
+        if (controller.signal.aborted) return;
+        const next: Record<string, QuoteResult> = {};
+        for (const result of results) {
+          if (result.status === "fulfilled") next[result.value[0]] = result.value[1];
+        }
+        setDayQuotes(next);
+      });
+    }, 220);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [formKey, capabilities?.dayRates, stripDates]);
+
   useEffect(() => {
     return () => {
       if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
@@ -220,548 +325,528 @@ export function ProposalPage() {
     offPeak && (capabilities?.dayRates || form.packageId === "three_day_signature"),
   );
 
+  const linesBy = (moment: Moment) => (quote?.lines ?? []).filter((line) => momentFor(line) === moment);
+  const estateLines = linesBy("estate");
+  const eveningLines = linesBy("evening");
+  const stayLines = linesBy("stay");
+  const closeLines = linesBy("close");
+  const outsideLines = linesBy("outside");
+  const hasEvening =
+    eveningLines.length > 0 || Boolean(capabilities?.mocktailUpgrade || capabilities?.barPlan);
+  const hasStay = stayLines.length > 0 || Boolean(capabilities?.lodgingUnits);
+  const attention = quote?.disclosures.filter((item) => item.severity === "attention") ?? [];
+
   return (
     <>
       <SiteHeader context="proposal" />
-      <main id="main" className="studio-page">
-        <section className="studio-intro" aria-labelledby="studio-title">
+      <main id="main" className="studio-page dl-page">
+        <section className="dl-intro" aria-labelledby="studio-title">
           <div>
-            <p className="eyebrow">The proposal studio</p>
+            <p className="eyebrow">
+              The proposal studio · {selectedPackage?.shortName ?? "Momentum"} · {form.guestCount}{" "}
+              guests
+            </p>
             <h1 id="studio-title">
               A considered estimate,
               <br />
-              <em>in real time.</em>
+              <em>hour by hour.</em>
             </h1>
           </div>
-          <div className="studio-intro__aside">
+          <div className="dl-intro__aside">
             <p>
-              Revise the package, date or guest count and the estate proposal recalculates against
-              published rates. Every figure comes from the deterministic pricing core.
+              Choose the package and the day, then read the estimate in the order the day unfolds.
+              Every figure comes from the estate's deterministic pricing core.
             </p>
-            <span className="studio-intro__version">
-              {catalog ? `Pricing ${catalog.pricingVersion}` : "Connecting to pricing core…"}
-            </span>
+            <div className="dl-intro__meta">
+              <span className="studio-intro__version">
+                {catalog ? `Pricing ${catalog.pricingVersion}` : "Connecting to pricing core…"}
+              </span>
+              <button type="button" className="text-button" onClick={resetProposal}>
+                Reset flagship
+              </button>
+            </div>
           </div>
         </section>
 
-        <div className="studio-shell">
-          <aside className="controls" aria-label="Proposal inputs">
-            <div className="controls__inner">
-              <div className="controls__heading">
-                <span>Proposal inputs</span>
-                <button type="button" className="text-button" onClick={resetProposal}>
-                  Reset flagship
-                </button>
-              </div>
-
-              <fieldset className="control-group">
-                <legend>Package</legend>
-                <div className="package-list" role="radiogroup" aria-label="Wedding package">
-                  {(catalog?.packages ?? []).map((pkg) => (
-                    <label
-                      className={`package-option ${
-                        form.packageId === pkg.id ? "package-option--active" : ""
-                      }`}
-                      key={pkg.id}
-                    >
-                      <input
-                        type="radio"
-                        name="package"
-                        value={pkg.id}
-                        checked={form.packageId === pkg.id}
-                        onChange={() => changePackage(pkg.id)}
-                      />
-                      <span className="package-option__tier">{pkg.tier}</span>
-                      <span className="package-option__copy">
-                        <span className="package-option__name">{pkg.shortName}</span>
-                        <span className="package-option__price">{pkg.pricingSummary}</span>
-                      </span>
-                      <span className="package-option__dot" aria-hidden="true" />
-                    </label>
-                  ))}
-                  {!catalog && !catalogError && (
-                    <div className="package-list__loading" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
-                  )}
-                </div>
-                {catalogError && <p className="field-error">{catalogError}</p>}
-              </fieldset>
-
-              <div className="field-pair">
-                <label className="field">
-                  <span>Event date</span>
-                  <input
-                    type="date"
-                    value={form.eventDate}
-                    min="2026-01-01"
-                    max="2028-12-31"
-                    onChange={(event) => update("eventDate", event.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  <span>Guests</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={guestMax}
-                    value={form.guestCount}
-                    onChange={(event) =>
-                      update(
-                        "guestCount",
-                        Math.max(1, Math.min(guestMax, Number(event.target.value) || 1)),
-                      )
-                    }
-                    data-testid="guest-count"
-                  />
-                </label>
-              </div>
-
-              <label className="range-field">
-                <span className="range-field__label">
-                  <span>Guest count</span>
-                  <strong>{form.guestCount}</strong>
-                </span>
+        <fieldset className="dl-packages">
+          <legend>Package</legend>
+          <div className="dl-packages__list" role="radiogroup" aria-label="Wedding package">
+            {(catalog?.packages ?? []).map((pkg) => (
+              <label
+                key={pkg.id}
+                className={`dl-package ${form.packageId === pkg.id ? "dl-package--active" : ""}`}
+              >
                 <input
-                  type="range"
-                  min={1}
-                  max={guestMax}
-                  value={form.guestCount}
-                  aria-label="Guest count slider"
-                  onChange={(event) => update("guestCount", Number(event.target.value))}
+                  type="radio"
+                  name="package"
+                  value={pkg.id}
+                  checked={form.packageId === pkg.id}
+                  onChange={() => changePackage(pkg.id)}
                 />
-                <span className="range-field__bounds" aria-hidden="true">
-                  <span>1</span>
-                  <span>{guestMax}</span>
-                </span>
+                <span className="dl-package__tier">{pkg.tier}</span>
+                <span className="dl-package__name">{pkg.shortName}</span>
+                <span className="dl-package__price">{pkg.pricingSummary}</span>
               </label>
-
-              {capabilities?.bonusDay && (
-                <div className="control-group">
-                  <span className="control-label">Optional day</span>
-                  <label className="toggle">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(form.bonusDay)}
-                      onChange={(event) => update("bonusDay", event.target.checked)}
-                    />
-                    <span className="toggle__copy">
-                      <span>Add a Bonus Day</span>
-                      <em>+$3,356</em>
-                    </span>
-                  </label>
-                </div>
-              )}
-
-              {capabilities?.mocktailUpgrade && (
-                <div className="control-group">
-                  <span className="control-label">Culinary</span>
-                  <label className="toggle">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(form.mocktailUpgrade)}
-                      onChange={(event) => update("mocktailUpgrade", event.target.checked)}
-                    />
-                    <span className="toggle__copy">
-                      <span>Level Up mocktails</span>
-                      <em>+$20 per guest</em>
-                    </span>
-                  </label>
-                </div>
-              )}
-
-              {capabilities?.barPlan && (
-                <label className="field">
-                  <span>Bar arrangement</span>
-                  <select
-                    value={form.barPlan ?? "none"}
-                    onChange={(event) =>
-                      update("barPlan", event.target.value as QuoteRequest["barPlan"])
-                    }
-                  >
-                    <option value="none">Not selected</option>
-                    <option value="cash">Cash bar · staff only</option>
-                    <option value="consumption">Consumption bar · deposit</option>
-                  </select>
-                </label>
-              )}
-
-              {capabilities?.lodgingUnits && (
-                <label className="range-field">
-                  <span className="range-field__label">
-                    <span>Canopy Village units</span>
-                    <strong>{form.lodgingUnits ?? 12}</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={12}
-                    max={15}
-                    value={form.lodgingUnits ?? 12}
-                    onChange={(event) => update("lodgingUnits", Number(event.target.value))}
-                  />
-                  <span className="range-field__bounds" aria-hidden="true">
-                    <span>12 min</span>
-                    <span>15</span>
-                  </span>
-                </label>
-              )}
-
-              {capabilities?.incentives && (
-                <div className="control-group">
-                  <span className="control-label">Conditional incentives</span>
-                  <label className="toggle">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(form.tourIncentive)}
-                      onChange={(event) => update("tourIncentive", event.target.checked)}
-                    />
-                    <span className="toggle__copy">
-                      <span>24-hour tour incentive</span>
-                      <em>−$500</em>
-                    </span>
-                  </label>
-                  <label className="toggle">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(form.payInFullCheck)}
-                      onChange={(event) => update("payInFullCheck", event.target.checked)}
-                    />
-                    <span className="toggle__copy">
-                      <span>Pay in full by check</span>
-                      <em>−$500</em>
-                    </span>
-                  </label>
-                </div>
-              )}
-
-              {selectedPackage && (
-                <div className="inclusions">
-                  <span className="control-label">Included in {selectedPackage.shortName}</span>
-                  <ul>
-                    {selectedPackage.inclusions.slice(0, 4).map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                  <p>{selectedPackage.capacityNote}</p>
-                </div>
-              )}
-            </div>
-          </aside>
-
-          <section className="proposal" aria-label="Live estate proposal">
-            <div className="quote-sheet" id="proposal-ledger">
-              <div className="quote-sheet__head">
-                <div>
-                  <p className="eyebrow">Live proposal</p>
-                  <h2 data-testid="quote-package">
-                    {quote?.packageName ?? selectedPackage?.name ?? "Preparing proposal"}
-                  </h2>
-                  <p className="quote-sheet__date">
-                    {formatDate(form.eventDate)} · {form.guestCount} guests
-                  </p>
-                </div>
-                <div className="quote-sheet__badges">
-                  {quote && <span className="badge">{quote.seasonLabel}</span>}
-                  {loading && <span className="badge badge--pulse">Updating</span>}
-                </div>
+            ))}
+            {!catalog && !catalogError && (
+              <div className="package-list__loading" aria-hidden="true">
+                <span />
+                <span />
+                <span />
               </div>
+            )}
+          </div>
+          {catalogError && <p className="field-error">{catalogError}</p>}
+        </fieldset>
 
-              {dinnerNote && <p className="quote-sheet__description">{dinnerNote}</p>}
-
-              {quoteError && (
-                <div className="notice notice--error" role="alert">
-                  <strong>That revision needs a different input.</strong>
-                  <p>{quoteError}</p>
-                  {form.packageId === "winter_promo_venue_only" && (
-                    <button
-                      type="button"
-                      className="text-button"
-                      onClick={() => update("eventDate", "2027-01-16")}
-                    >
-                      Try a published January date
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {!quote && !quoteError && (
-                <div className="ledger-skeleton" aria-label="Calculating proposal">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              )}
-
-              {quote && (
-                <div aria-live="polite" aria-atomic="false">
-                  <div className="quote-meta">
-                    <div>
-                      <span>Day</span>
-                      <strong>{quote.dayOfWeek}</strong>
-                    </div>
-                    <div>
-                      <span>Venue close</span>
-                      <strong>{quote.curfew.venueClose}</strong>
-                    </div>
-                    <div>
-                      <span>Music &amp; bar</span>
-                      <strong>{quote.curfew.musicAndBarEnd}</strong>
-                    </div>
-                  </div>
-
-                  <div className="savings-bar" aria-label="Ways to shape the estimate">
-                    <div className="savings-bar__head">
-                      <span>Shape the estimate</span>
-                      <small>Published pivots, applied live</small>
-                    </div>
-                    <div className="savings-bar__actions">
-                      {comparison && comparisonDifference !== 0 && (
-                        <button
-                          type="button"
-                          className="savings-chip"
-                          onClick={() => update("eventDate", comparison.eventDate)}
-                        >
-                          <span>{comparison.dayOfWeek}</span>
-                          <strong>
-                            {comparisonDifference > 0 ? "−" : "+"}
-                            {formatMoney(Math.abs(comparisonDifference))}
-                          </strong>
-                          <small>{formatDateShort(comparison.eventDate)}</small>
-                        </button>
-                      )}
-                      {canPivotSeason && offPeak && (
-                        <button
-                          type="button"
-                          className="savings-chip"
-                          onClick={() => update("eventDate", offPeak)}
-                        >
-                          <span>Off-peak</span>
-                          <strong>Try a winter date</strong>
-                          <small>{formatDateShort(offPeak)}</small>
-                        </button>
-                      )}
-                      {capabilities?.incentives && (
-                        <button
-                          type="button"
-                          className={`savings-chip ${form.tourIncentive ? "savings-chip--active" : ""}`}
-                          aria-pressed={Boolean(form.tourIncentive)}
-                          onClick={() => update("tourIncentive", !form.tourIncentive)}
-                        >
-                          <span>24-hour tour</span>
-                          <strong>−$500</strong>
-                          <small>{form.tourIncentive ? "Applied" : "Apply"}</small>
-                        </button>
-                      )}
-                      {capabilities?.incentives && (
-                        <button
-                          type="button"
-                          className={`savings-chip ${
-                            form.payInFullCheck ? "savings-chip--active" : ""
-                          }`}
-                          aria-pressed={Boolean(form.payInFullCheck)}
-                          onClick={() => update("payInFullCheck", !form.payInFullCheck)}
-                        >
-                          <span>Pay in full</span>
-                          <strong>−$500</strong>
-                          <small>{form.payInFullCheck ? "Applied" : "By check"}</small>
-                        </button>
-                      )}
-                      {capabilities?.bonusDay && (
-                        <button
-                          type="button"
-                          className={`savings-chip ${form.bonusDay ? "savings-chip--active" : ""}`}
-                          aria-pressed={Boolean(form.bonusDay)}
-                          onClick={() => update("bonusDay", !form.bonusDay)}
-                        >
-                          <span>Bonus Day</span>
-                          <strong>+$3,356</strong>
-                          <small>{form.bonusDay ? "Added" : "Add"}</small>
-                        </button>
-                      )}
-                      {capabilities?.mocktailUpgrade && (
-                        <button
-                          type="button"
-                          className={`savings-chip ${
-                            form.mocktailUpgrade ? "savings-chip--active" : ""
-                          }`}
-                          aria-pressed={Boolean(form.mocktailUpgrade)}
-                          onClick={() => update("mocktailUpgrade", !form.mocktailUpgrade)}
-                        >
-                          <span>Mocktails</span>
-                          <strong>+$20 / guest</strong>
-                          <small>{form.mocktailUpgrade ? "Added" : "Level up"}</small>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {quote.disclosures.filter((item) => item.severity === "attention").length > 0 && (
-                    <div className="notice">
-                      {quote.disclosures
-                        .filter((item) => item.severity === "attention")
-                        .map((item) => (
-                          <p key={item.code}>{item.message}</p>
-                        ))}
-                    </div>
-                  )}
-
-                  <div className="ledger" role="table" aria-label="Itemised proposal">
-                    {quote.lines.map((line) => (
-                      <div
-                        className={`ledger__row ${
-                          line.tone === "credit" ? "ledger__row--credit" : ""
-                        } ${line.tone === "muted" ? "ledger__row--muted" : ""}`}
-                        key={line.id}
-                        role="row"
-                      >
-                        <div className="ledger__label" role="cell">
-                          <span>{line.label}</span>
-                          {line.note && <small>{line.note}</small>}
-                        </div>
-                        <div className="ledger__amount" role="cell">
-                          {line.amountCents !== undefined &&
-                            formatMoney(line.amountCents)}
-                          {line.amountCents === undefined &&
-                            line.lowCents !== undefined &&
-                            line.highCents !== undefined &&
-                            formatMoneyRange(line.lowCents, line.highCents)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="quote-total">
-                    <div>
-                      <span>
-                        {quote.isStartingAt ? "Starting estimate" : "All-in planning estimate"}
-                      </span>
-                      <strong data-testid="proposal-total">
-                        {quote.isStartingAt ? "From " : ""}
-                        {formatMoneyRange(quote.totalLowCents, quote.totalHighCents)}
-                      </strong>
-                      <small>
-                        {formatMoneyRange(quote.perGuestLowCents, quote.perGuestHighCents)} per
-                        guest · {quote.isFullyPriced ? "published components" : "before separate costs"}
-                      </small>
-                    </div>
-                    <span className="quote-total__seal" aria-hidden="true">
-                      V
-                    </span>
-                  </div>
-
-                  {comparison && comparison.eventDate !== quote.eventDate && (
-                    <div className="comparison">
-                      <div>
-                        <p className="eyebrow">Day-rate check</p>
-                        <h3>
-                          {comparison.dayOfWeek}, {formatDateShort(comparison.eventDate)}
-                        </h3>
-                        <p>
-                          {formatMoneyRange(comparison.totalLowCents, comparison.totalHighCents)}
-                          {comparisonDifference !== 0 && (
-                            <span className={comparisonDifference > 0 ? "saving" : "premium"}>
-                              {comparisonDifference > 0
-                                ? `${formatMoney(comparisonDifference)} less`
-                                : `${formatMoney(Math.abs(comparisonDifference))} more`}
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        className="text-button"
-                        onClick={() => update("eventDate", comparison.eventDate)}
-                      >
-                        Use {comparison.dayOfWeek}
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="payment">
-                    <div className="payment__head">
-                      <h3>Payment schedule</h3>
-                      <span>{quote.paymentPlan.label}</span>
-                    </div>
-                    {quote.paymentPlan.installments.length > 0 ? (
-                      <ol className="timeline">
-                        {quote.paymentPlan.installments.map((installment) => (
-                          <li key={`${installment.label}-${installment.due}`}>
-                            <span className="timeline__dot" aria-hidden="true" />
-                            <span className="timeline__label">
-                              {installment.label}
-                              <small>{installment.due}</small>
-                            </span>
-                            <strong>{formatMoney(installment.amountCents)}</strong>
-                          </li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p className="payment__empty">
-                        The estate confirms the payment rhythm with this package.
-                      </p>
+        <section className="dl-dates" aria-labelledby="dates-title">
+          <h2 id="dates-title" className="dl-kicker">
+            {quote ? `${quote.seasonLabel} · ` : ""}choose the day
+          </h2>
+          <div className="dl-dates__strip">
+            {stripDates.map((date) => {
+              const parts = dayParts(date);
+              const selected = date === form.eventDate;
+              const other = dayQuotes[date];
+              const delta = quote && other ? other.totalLowCents - quote.totalLowCents : null;
+              return (
+                <button
+                  key={date}
+                  type="button"
+                  className={`dl-day ${selected ? "dl-day--selected" : ""}`}
+                  aria-pressed={selected}
+                  onClick={() => update("eventDate", date)}
+                >
+                  <span className="dl-day__weekday">
+                    {parts.weekday}
+                    {selected ? " · your date" : ""}
+                  </span>
+                  <span className="dl-day__number">
+                    {parts.day} <small>{parts.month}</small>
+                  </span>
+                  <span className="dl-day__price">
+                    {selected && quote && formatMoneyRange(quote.totalLowCents, quote.totalHighCents)}
+                    {!selected && delta !== null && delta < 0 && (
+                      <span className="saving">{formatMoney(-delta)} less</span>
                     )}
-                    {quote.paymentPlan.note && (
-                      <p className="payment__note">{quote.paymentPlan.note}</p>
+                    {!selected && delta !== null && delta > 0 && (
+                      <span className="premium">{formatMoney(delta)} more</span>
                     )}
-                  </div>
+                    {!selected && delta === 0 && "Same rate"}
+                    {!selected && delta === null && (capabilities?.dayRates ? "Pricing…" : "Price this day")}
+                  </span>
+                </button>
+              );
+            })}
+            {canPivotSeason && offPeak && (
+              <button
+                type="button"
+                className="dl-day dl-day--ghost"
+                onClick={() => update("eventDate", offPeak)}
+              >
+                <span className="dl-day__weekday">Off-peak</span>
+                <span className="dl-day__number dl-day__number--italic">A winter date</span>
+                <span className="dl-day__price">{formatDateShort(offPeak)} · Dec–Mar</span>
+              </button>
+            )}
+            <label className="dl-day dl-day--picker">
+              <span className="dl-day__weekday">Any date</span>
+              <input
+                type="date"
+                value={form.eventDate}
+                min="2026-01-01"
+                max="2028-12-31"
+                aria-label="Event date"
+                onChange={(event) => update("eventDate", event.target.value)}
+              />
+            </label>
+          </div>
+        </section>
 
-                  <details className="terms">
-                    <summary>Terms and disclosures</summary>
-                    <ul>
-                      {quote.disclosures.map((item) => (
-                        <li key={item.code}>{item.message}</li>
+        <div className="dl-shell">
+          <section className="dl-day-line" aria-labelledby="dayline-title">
+            <h2 id="dayline-title" className="dl-kicker">
+              {formatDate(form.eventDate)} · what the estimate buys, in order
+            </h2>
+            <h3 className="dl-package-title" data-testid="quote-package">
+              {quote?.packageName ?? selectedPackage?.name ?? "Preparing proposal"}
+            </h3>
+            {dinnerNote && <p className="dl-package-note">{dinnerNote}</p>}
+
+            <EstateImage
+              name="lakeside-reception"
+              alt="Lakeside Hall set for dinner, long tables facing the lake at golden hour"
+              width={1536}
+              height={1024}
+              className="dl-hero-image"
+              sizes="(max-width: 1080px) 100vw, 60vw"
+            />
+
+            {attention.length > 0 && (
+              <div className="notice dl-notice">
+                {attention.map((item) => (
+                  <p key={item.code}>{item.message}</p>
+                ))}
+              </div>
+            )}
+
+            {quoteError && (
+              <div className="notice notice--error" role="alert">
+                <strong>That revision needs a different input.</strong>
+                <p>{quoteError}</p>
+                {form.packageId === "winter_promo_venue_only" && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => update("eventDate", "2027-01-16")}
+                  >
+                    Try a published January date
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!quote && !quoteError && (
+              <div className="ledger-skeleton" aria-label="Calculating proposal">
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+            )}
+
+            {quote && (
+              <ol className="dl-moments" aria-live="polite" aria-atomic="false">
+                <li className="dl-moment">
+                  <span className="dl-moment__time">Morning</span>
+                  <span className="dl-moment__dot" aria-hidden="true" />
+                  <h4>The estate is yours</h4>
+                  {selectedPackage && (
+                    <ul className="dl-includes">
+                      {selectedPackage.inclusions.slice(0, 4).map((item) => (
+                        <li key={item}>{item}</li>
                       ))}
                     </ul>
-                    <p className="terms__version">Pricing version · {quote.pricingVersion}</p>
-                  </details>
+                  )}
+                  <ul className="dl-lines">
+                    {estateLines.map((line) => (
+                      <LineRow key={line.id} line={line} />
+                    ))}
+                  </ul>
+                  {selectedPackage && <p className="dl-moment__note">{selectedPackage.capacityNote}</p>}
+                </li>
 
-                  <div className="quote-actions">
-                    <button type="button" className="button button--dark" onClick={copyEstimate}>
-                      {copied ? "Estimate copied" : "Copy estimate"}
-                      <ArrowIcon />
-                    </button>
-                    <Link className="text-link" to="/">
-                      Return to the estate
-                    </Link>
+                <li className={`dl-moment ${hasEvening ? "dl-moment--accent" : ""}`}>
+                  <span className="dl-moment__time">Evening</span>
+                  <span className="dl-moment__dot" aria-hidden="true" />
+                  <h4>
+                    {eveningLines.length > 0
+                      ? `Dinner and the bar, for ${form.guestCount}`
+                      : `The celebration, for ${form.guestCount}`}
+                  </h4>
+                  <div className="dl-guests">
+                    <label className="dl-guests__number">
+                      <span>Guests</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={guestMax}
+                        value={form.guestCount}
+                        onChange={(event) =>
+                          update(
+                            "guestCount",
+                            Math.max(1, Math.min(guestMax, Number(event.target.value) || 1)),
+                          )
+                        }
+                        data-testid="guest-count"
+                      />
+                    </label>
+                    <input
+                      type="range"
+                      min={1}
+                      max={guestMax}
+                      value={form.guestCount}
+                      aria-label="Guest count slider"
+                      onChange={(event) => update("guestCount", Number(event.target.value))}
+                    />
+                    <span className="dl-guests__max">{guestMax} max</span>
                   </div>
-                </div>
-              )}
-            </div>
+                  {eveningLines.length > 0 && (
+                    <ul className="dl-lines">
+                      {eveningLines.map((line) => (
+                        <LineRow key={line.id} line={line} />
+                      ))}
+                    </ul>
+                  )}
+                  <div className="dl-options">
+                    {capabilities?.mocktailUpgrade && (
+                      <button
+                        type="button"
+                        className={`dl-option ${form.mocktailUpgrade ? "dl-option--on" : ""}`}
+                        aria-pressed={Boolean(form.mocktailUpgrade)}
+                        onClick={() => update("mocktailUpgrade", !form.mocktailUpgrade)}
+                      >
+                        {form.mocktailUpgrade ? "✓ Level Up mocktails" : "+ Level Up mocktails"}
+                        <em>+$20 per guest</em>
+                      </button>
+                    )}
+                    {capabilities?.barPlan && (
+                      <label className="dl-select">
+                        <span>Bar arrangement</span>
+                        <select
+                          value={form.barPlan ?? "none"}
+                          onChange={(event) =>
+                            update("barPlan", event.target.value as QuoteRequest["barPlan"])
+                          }
+                        >
+                          <option value="none">Not selected</option>
+                          <option value="cash">Cash bar · staff only</option>
+                          <option value="consumption">Consumption bar · deposit</option>
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                </li>
 
-            <div className="handoff">
-              <div>
-                <p className="eyebrow">The next step</p>
-                <h2>A private tour, when the estimate feels right.</h2>
-              </div>
-              <div className="handoff__body">
-                <p>
-                  Prepare the questions and the visit brief now. Live availability, tour confirmation
-                  and booking consent remain with the estate — the proposal above is ready to carry
-                  into that conversation without recalculating a figure.
-                </p>
-                <div className="handoff__actions">
-                  <Link
-                    className="button button--dark"
-                    to={tourHref(form.packageId, {
-                      date: form.eventDate,
-                      guests: form.guestCount,
-                    })}
-                  >
-                    Prepare a private visit
-                    <ArrowIcon />
-                  </Link>
-                  <Link className="text-link" to="/packages">
-                    Compare all six packages
-                  </Link>
-                </div>
+                <li className="dl-moment">
+                  <span className="dl-moment__time">{quote.curfew.musicAndBarEnd}</span>
+                  <span className="dl-moment__dot" aria-hidden="true" />
+                  <h4>Last song, last pour</h4>
+                  <p className="dl-moment__note">Music and the bar end; the floor clears for breakdown.</p>
+                </li>
+
+                <li className="dl-moment">
+                  <span className="dl-moment__time">{quote.curfew.venueClose}</span>
+                  <span className="dl-moment__dot dl-moment__dot--solid" aria-hidden="true" />
+                  <h4>The estate closes</h4>
+                  <p className="dl-moment__note">
+                    Closing means breakdown is complete — allow your vendors a one-hour buffer.
+                  </p>
+                  {closeLines.length > 0 && (
+                    <ul className="dl-lines">
+                      {closeLines.map((line) => (
+                        <LineRow key={line.id} line={line} />
+                      ))}
+                    </ul>
+                  )}
+                  {capabilities?.bonusDay && (
+                    <button
+                      type="button"
+                      className={`dl-option dl-option--dashed ${form.bonusDay ? "dl-option--on" : ""}`}
+                      aria-pressed={Boolean(form.bonusDay)}
+                      onClick={() => update("bonusDay", !form.bonusDay)}
+                    >
+                      {form.bonusDay ? "✓ Bonus Day added" : "+ Keep the estate another day"}
+                      <em>+$3,356</em>
+                    </button>
+                  )}
+                </li>
+
+                {hasStay && (
+                  <li className="dl-moment">
+                    <span className="dl-moment__time">Overnight</span>
+                    <span className="dl-moment__dot" aria-hidden="true" />
+                    <h4>The Canopy Village stay</h4>
+                    {capabilities?.lodgingUnits && (
+                      <label className="dl-guests">
+                        <span className="dl-guests__label">Units</span>
+                        <input
+                          type="range"
+                          min={12}
+                          max={15}
+                          value={form.lodgingUnits ?? 12}
+                          aria-label="Canopy Village units"
+                          onChange={(event) => update("lodgingUnits", Number(event.target.value))}
+                        />
+                        <strong className="dl-guests__value">{form.lodgingUnits ?? 12}</strong>
+                        <span className="dl-guests__max">12 min · 15 max</span>
+                      </label>
+                    )}
+                    <ul className="dl-lines">
+                      {stayLines.map((line) => (
+                        <LineRow key={line.id} line={line} />
+                      ))}
+                    </ul>
+                  </li>
+                )}
+
+                {outsideLines.length > 0 && (
+                  <li className="dl-moment dl-moment--outside">
+                    <span className="dl-moment__time">Separately</span>
+                    <span className="dl-moment__dot" aria-hidden="true" />
+                    <h4>Outside the estate total</h4>
+                    <ul className="dl-lines">
+                      {outsideLines.map((line) => (
+                        <LineRow key={line.id} line={line} />
+                      ))}
+                    </ul>
+                  </li>
+                )}
+              </ol>
+            )}
+          </section>
+
+          <aside className="dl-summary" id="proposal-ledger" aria-labelledby="summary-title">
+            <div className="dl-summary__head">
+              <h2 id="summary-title" className="dl-kicker dl-kicker--gold">
+                {quote?.isStartingAt ? "Starting estimate" : "All-in planning estimate"}
+              </h2>
+              <div className="quote-sheet__badges">
+                {quote && <span className="badge">{quote.seasonLabel}</span>}
+                {loading && <span className="badge badge--pulse">Updating</span>}
               </div>
             </div>
-          </section>
+            <strong className="dl-summary__total" data-testid="proposal-total">
+              {quote
+                ? `${quote.isStartingAt ? "From " : ""}${formatMoneyRange(
+                    quote.totalLowCents,
+                    quote.totalHighCents,
+                  )}`
+                : "—"}
+            </strong>
+            {quote && (
+              <p className="dl-summary__per">
+                {formatMoneyRange(quote.perGuestLowCents, quote.perGuestHighCents)} per guest ·{" "}
+                {quote.isFullyPriced ? "published components" : "before separate costs"}
+              </p>
+            )}
+
+            {capabilities?.incentives && (
+              <div className="dl-summary__block">
+                <p className="dl-kicker">Lower it</p>
+                <label className="dl-check">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.tourIncentive)}
+                    onChange={(event) => update("tourIncentive", event.target.checked)}
+                  />
+                  <span>Book within 24 hours of the tour</span>
+                  <em>−$500</em>
+                </label>
+                <label className="dl-check">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.payInFullCheck)}
+                    onChange={(event) => update("payInFullCheck", event.target.checked)}
+                  />
+                  <span>Pay in full by check</span>
+                  <em>−$500</em>
+                </label>
+              </div>
+            )}
+
+            {quote && comparison && comparison.eventDate !== quote.eventDate && (
+              <div className="dl-summary__block dl-compare">
+                <p className="dl-kicker">Day-rate check</p>
+                <p className="dl-compare__line">
+                  {comparison.dayOfWeek}, {formatDateShort(comparison.eventDate)}
+                  {comparisonDifference !== 0 && (
+                    <span className={comparisonDifference > 0 ? "saving" : "premium"}>
+                      {comparisonDifference > 0
+                        ? `${formatMoney(comparisonDifference)} less`
+                        : `${formatMoney(Math.abs(comparisonDifference))} more`}
+                    </span>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => update("eventDate", comparison.eventDate)}
+                >
+                  Use {comparison.dayOfWeek}
+                </button>
+              </div>
+            )}
+
+            {quote && (
+              <div className="dl-summary__block">
+                <p className="dl-kicker">{quote.paymentPlan.label}</p>
+                {quote.paymentPlan.installments.length > 0 ? (
+                  <ol className="dl-pay">
+                    {quote.paymentPlan.installments.map((installment) => (
+                      <li key={`${installment.label}-${installment.due}`}>
+                        <span>
+                          {installment.label}
+                          <small>{installment.due}</small>
+                        </span>
+                        <strong>{formatMoney(installment.amountCents)}</strong>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="dl-summary__small">
+                    The estate confirms the payment rhythm with this package.
+                  </p>
+                )}
+                {quote.paymentPlan.note && (
+                  <p className="dl-summary__small">{quote.paymentPlan.note}</p>
+                )}
+              </div>
+            )}
+
+            {quote && (
+              <details className="terms dl-terms">
+                <summary>Terms and disclosures</summary>
+                <ul>
+                  {quote.disclosures.map((item) => (
+                    <li key={item.code}>{item.message}</li>
+                  ))}
+                </ul>
+                <p className="terms__version">Pricing version · {quote.pricingVersion}</p>
+              </details>
+            )}
+
+            <div className="dl-summary__actions">
+              <Link
+                className="button button--dark"
+                to={tourHref(form.packageId, { date: form.eventDate, guests: form.guestCount })}
+              >
+                Plan a private visit
+                <ArrowIcon />
+              </Link>
+              <button
+                type="button"
+                className="text-button"
+                onClick={copyEstimate}
+                disabled={!quote}
+              >
+                {copied ? "Estimate copied" : "Copy estimate"}
+              </button>
+            </div>
+          </aside>
+        </div>
+
+        <div className="handoff dl-handoff">
+          <div>
+            <p className="eyebrow">The next step</p>
+            <h2>A private tour, when the estimate feels right.</h2>
+          </div>
+          <div className="handoff__body">
+            <p>
+              Prepare the questions and the visit brief now. Live availability, tour confirmation
+              and booking consent remain with the estate — the proposal above is ready to carry
+              into that conversation without recalculating a figure.
+            </p>
+            <div className="handoff__actions">
+              <Link
+                className="button button--dark"
+                to={tourHref(form.packageId, {
+                  date: form.eventDate,
+                  guests: form.guestCount,
+                })}
+              >
+                Prepare a private visit
+                <ArrowIcon />
+              </Link>
+              <Link className="text-link" to="/packages">
+                Compare all six packages
+              </Link>
+              <Link className="text-link" to="/">
+                Return to the estate
+              </Link>
+            </div>
+          </div>
         </div>
       </main>
 

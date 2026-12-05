@@ -18,7 +18,8 @@ export function IntroFilm({ onDone }: IntroFilmProps) {
 /**
  * Whether the film should play on this visit: home page, no deep link, motion
  * allowed, and not already seen in this session. `?intro=1` forces it back on
- * (used by the end-to-end tests), `?nointro` turns it off.
+ * (used by the end-to-end tests, still subject to reduced motion), `?nointro`
+ * turns it off.
  */
 export function shouldPlayIntro(): boolean {
   if (typeof window === "undefined") return false;
@@ -26,9 +27,9 @@ export function shouldPlayIntro(): boolean {
 
   const params = new URLSearchParams(window.location.search);
   if (params.has("nointro")) return false;
-  if (params.has("intro")) return true;
-
+  // reduced motion wins over the test override: nobody gets a film they asked not to see
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  if (params.has("intro")) return true;
   if (navigator.webdriver) return false;
 
   try {

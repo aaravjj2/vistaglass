@@ -87,7 +87,7 @@ Original production assets live under `Production/Assets` and are never modified
 
 Cinematic delivery assets live in `apps/web/public/cinema/`: VP9 WebM, H.264 MP4 and a WebP/JPEG poster, produced by `artifacts/cinematic/encode.sh` from the rendered frame sequence. The raw frames are never committed.
 
-The interactive model is `apps/web/public/models/vistaglass-pavilion.glb` (≈3.3 MB, Draco), produced by `artifacts/cinematic/export_glb.py`. Its decoder lives in `apps/web/public/draco/` so the page needs no CDN.
+The interactive model is `apps/web/public/models/vistaglass-pavilion.glb` (3.16 MB, Draco), produced by `artifacts/cinematic/export_glb.py`. Its decoder lives in `apps/web/public/draco/` so the page needs no CDN, with the Apache-2.0 notice beside it.
 
 ## Testing layers
 

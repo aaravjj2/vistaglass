@@ -69,7 +69,6 @@ def _args() -> argparse.Namespace:
     parser.add_argument("--out", required=True)
     parser.add_argument("--max-tris", type=int, default=180_000)
     parser.add_argument("--report", default="")
-    parser.add_argument("--stats-only", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -198,17 +197,6 @@ def prune(scene) -> None:
 def tris_of(obj) -> int:
     obj.data.calc_loop_triangles()
     return len(obj.data.loop_triangles)
-
-
-def stats() -> None:
-    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-    rows = [(tris_of(o), o) for o in meshes]
-    rows.sort(key=lambda item: item[0], reverse=True)
-    total = sum(r[0] for r in rows)
-    print(f"TRIS_BEFORE {total} objects {len(rows)}")
-    for count, obj in rows[:28]:
-        mats = ",".join(s.material.name for s in obj.material_slots if s.material)
-        print(f"  OBJ {count:>7} {obj.name[:38]:<38} {mats[:46]}")
 
 
 def thin_faces(obj, keep: float, seed: int = 7) -> None:
@@ -392,9 +380,6 @@ def main() -> None:
 
     prune(estate)
     cache = simplify_materials()
-    if args.stats_only:
-        stats()
-        return
     thin_forest(estate, keep=14)
     site_plate(estate)
     touched = reduce_scene(args.max_tris)

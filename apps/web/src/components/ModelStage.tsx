@@ -187,6 +187,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       }
     };
 
+    let builtMood: Mood | null = null;
     const applyMood = (next: Mood) => {
       const palette = PALETTES[next];
       hemi.color.set(palette.hemiSky);
@@ -208,6 +209,8 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
         }
       }
 
+      if (next === builtMood) return;
+      builtMood = next;
       const gradient = gradientEnvironment(palette);
       if (gradient) {
         environmentTexture?.dispose();
@@ -294,8 +297,10 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
 
     // a lost context leaves a black canvas otherwise: surface it instead
     const canvas = renderer.domElement;
+    let contextLost = false;
     const onContextLost = (event: Event) => {
       event.preventDefault();
+      contextLost = true;
       setStatus("error");
     };
     canvas.addEventListener("webglcontextlost", onContextLost);
@@ -324,6 +329,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
     let frame = 0;
     const clock = new THREE.Clock();
     const render = () => {
+      if (contextLost) return;
       frame = requestAnimationFrame(render);
       if (!visible || document.hidden) return;
       const delta = clock.getDelta();
@@ -359,6 +365,7 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
       environmentTexture?.dispose();
       environmentTarget?.dispose();
       pmrem.dispose();
+      draco.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       if (canvas.parentElement === host) host.removeChild(canvas);
@@ -425,16 +432,34 @@ export function ModelStage({ src = "/models/vistaglass-pavilion.glb" }: { src?: 
 
       <div className="model-stage__bar-ui">
         <div className="model-stage__controls" role="group" aria-label="Model controls">
-          <button type="button" className="model-chip" aria-pressed={spin} onClick={() => setSpin((v) => !v)}>
+                    <button
+            type="button"
+            className="model-chip"
+            aria-pressed={spin}
+            disabled={status !== "ready"}
+            onClick={() => setSpin((v) => !v)}
+          >
             Auto-rotate
           </button>
-          <button type="button" className="model-chip" aria-pressed={mood === "day"} onClick={() => setMood(mood === "dusk" ? "day" : "dusk")}>
+          <button
+            type="button"
+            className="model-chip"
+            aria-pressed={mood === "day"}
+            disabled={status !== "ready"}
+            onClick={() => setMood(mood === "dusk" ? "day" : "dusk")}
+          >
             {mood === "dusk" ? "Daylight" : "Dusk"}
           </button>
-          <button type="button" className="model-chip" aria-pressed={wire} onClick={() => setWire((v) => !v)}>
+          <button
+            type="button"
+            className="model-chip"
+            aria-pressed={wire}
+            disabled={status !== "ready"}
+            onClick={() => setWire((v) => !v)}
+          >
             Wireframe
           </button>
-          <button type="button" className="model-chip" onClick={reset}>
+          <button type="button" className="model-chip" disabled={status !== "ready"} onClick={reset}>
             Reset view
           </button>
         </div>

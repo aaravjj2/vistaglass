@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {projectProposal,readInputs,type ProposalInputs} from './vistaglass-proposal.ts';
+const x:ProposalInputs={package:'momentum',season:'peak',day:'saturday',guests:140,mocktails:false,bonusDay:false,tourIncentive:false,payInFull:false};
+test('proposal exact flagship totals and ledger reconciliation',()=>{const q=projectProposal(x);assert.equal(q.low,3436520);assert.equal(q.high,3453264);assert.equal(q.lines.reduce((n,l)=>n+l.cents,0),q.low);assert.equal(q.lines.reduce((n,l)=>n+(l.high??l.cents),0),q.high);assert.deepEqual(q.insurance,[20000,25000]);assert.deepEqual(q.alternatives?.map(a=>a.saving),[108800,174800]);});
+test('proposal scenarios and conditional payments',()=>{const q=projectProposal({...x,day:'fridaySunday',tourIncentive:true,payInFull:true});assert.equal(q.low,3227720);assert.deepEqual(q.payments,[1800000]);});
+test('all six packages and limits',()=>{assert.equal(projectProposal({...x,package:'elopement'}).kind,'reference');assert.equal(projectProposal({...x,package:'micro',guests:50}).low,1310250);assert.equal(projectProposal({...x,package:'micro',guests:51}).kind,'incomplete');assert.equal(projectProposal({...x,package:'venueOnly'}).low,1386000);assert.equal(projectProposal({...x,package:'winterReference',season:'offPeak'}).kind,'reference');assert.equal(projectProposal({...x,package:'estate'}).low,3448080);assert.equal(projectProposal({...x,day:'weekday'}).kind,'incomplete');assert.equal(readInputs({...x,guests:226}),null);});

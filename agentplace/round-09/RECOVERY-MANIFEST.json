@@ -1,0 +1,549 @@
+{
+  "source": [
+    {
+      "path": ".agentplace/atelier-production-brief.md",
+      "size": 3924,
+      "sha": "95357caea7249f5d0d79305210cd37e415277f7b"
+    },
+    {
+      "path": ".agentplace/design.md",
+      "size": 7262,
+      "sha": "9459587fe6e4fbc31cd358fd8a47822cd087d78c"
+    },
+    {
+      "path": ".agentplace/high-level-architecture.md",
+      "size": 21579,
+      "sha": "433f934e6f718a4426150544b3a3ca7e2a0dc2e5"
+    },
+    {
+      "path": ".agentplace/project-description.md",
+      "size": 2855,
+      "sha": "6077424488784daacee0b75c15cf9ec042445e1e"
+    },
+    {
+      "path": ".agentplace/specification.md",
+      "size": 3622,
+      "sha": "8f1be4fa50aea9a2df58e938bc6818fe9ad89cac"
+    },
+    {
+      "path": ".vgtools/band.sh",
+      "size": 951,
+      "sha": "95fce236134b4dce4cd18035a654e687ec21abcb"
+    },
+    {
+      "path": ".vgtools/bl.sh",
+      "size": 1241,
+      "sha": "9b6a27eebd73d644932d50b66b8d598e09ff31bb"
+    },
+    {
+      "path": ".vgtools/clearance.mjs",
+      "size": 6574,
+      "sha": "c077d86b224c74260d5e9cc63b896a0d1753796b"
+    },
+    {
+      "path": ".vgtools/glb-report-08e.json",
+      "size": 15803,
+      "sha": "e7be2a5c4a81c88b7dbdb48a7cff7413ce6e56b5"
+    },
+    {
+      "path": ".vgtools/install-blender.sh",
+      "size": 937,
+      "sha": "3e9228d26f34dc2e5e0e6f01f4f20f1a2e98ddc4"
+    },
+    {
+      "path": ".vgtools/inventory.py",
+      "size": 2809,
+      "sha": "368c69be0d6998553371f4d1c72de7f981d505da"
+    },
+    {
+      "path": ".vgtools/optimize.mjs",
+      "size": 3673,
+      "sha": "07eed6c534b82e19345fd46455ca08dfa3bcec00"
+    },
+    {
+      "path": ".vgtools/peek.cjs",
+      "size": 366,
+      "sha": "a2fa3bc618ab7c508fe737197a742ba73fef6508"
+    },
+    {
+      "path": ".vgtools/probe.py",
+      "size": 1193,
+      "sha": "157575b4dcb4ab33acedb11b6b4cf5abdca664da"
+    },
+    {
+      "path": ".vgtools/publish-renders.cjs",
+      "size": 1029,
+      "sha": "023888f7816c06d5f64ac45d1fa6db8b318beb27"
+    },
+    {
+      "path": ".vgtools/pv_arch.py",
+      "size": 31243,
+      "sha": "af8f1bed2492c8b36e7ada9febfb833c1146b03d"
+    },
+    {
+      "path": ".vgtools/pv_build.py",
+      "size": 4436,
+      "sha": "99b511087fbe81a7b3cd014931a9dfe512908b7b"
+    },
+    {
+      "path": ".vgtools/pv_context.py",
+      "size": 7998,
+      "sha": "26cdedb57c233344ff08744ba6eff6f00bb2dada"
+    },
+    {
+      "path": ".vgtools/pv_export.py",
+      "size": 1064,
+      "sha": "d12d906e9a58cf4eab219f855b118e16ed67cb0f"
+    },
+    {
+      "path": ".vgtools/pv_interior.py",
+      "size": 18680,
+      "sha": "187eaf36830940116b4f46759873912ebc46c041"
+    },
+    {
+      "path": ".vgtools/pv_lib.py",
+      "size": 16480,
+      "sha": "520cfcf5a55b15e4a63b7a0c5891c1e0a90d9532"
+    },
+    {
+      "path": ".vgtools/pv_render.py",
+      "size": 11185,
+      "sha": "0ec44852bff8f18f5db42532a32de693ac530bd4"
+    },
+    {
+      "path": ".vgtools/receipt-09.md",
+      "size": 4932,
+      "sha": "9b2aefd54c94078753a3f17ffc9cfe2d5f1f81e9"
+    },
+    {
+      "path": ".vgtools/render-bg.sh",
+      "size": 1225,
+      "sha": "88ae0e16dcd0c61cce96ebaeca8ebaad1b3a028e"
+    },
+    {
+      "path": ".vgtools/render_view.py",
+      "size": 2382,
+      "sha": "0c5244b74d92bc4a3735d186c259eed7230cabbd"
+    },
+    {
+      "path": ".vgtools/sheet.cjs",
+      "size": 716,
+      "sha": "08d0e6e1e37282fb37b24bb80254c404e5a8e3e2"
+    },
+    {
+      "path": ".vgtools/stitch.cjs",
+      "size": 806,
+      "sha": "8961aeb6888f7d806b1f935f3d77fdd5fdd6a079"
+    },
+    {
+      "path": ".vgtools/tri_report.py",
+      "size": 794,
+      "sha": "75d8f7c0f50ffd0ecd5e63e482547d96d692ac14"
+    },
+    {
+      "path": ".vgtools/undraco.cjs",
+      "size": 893,
+      "sha": "35df4e328f2dda1e9e8e47341caf296d91b769cb"
+    },
+    {
+      "path": "agent-dev-client/bun.lock",
+      "size": 144532,
+      "sha": "10f870b3cb5c11cda7a082808b9e95417336bc1f"
+    },
+    {
+      "path": "agent-dev-client/esbuild.dev.mjs",
+      "size": 1596,
+      "sha": "85cd5954e6a10fec8f4b1282dd274f4893b97cb8"
+    },
+    {
+      "path": "agent-dev-client/package.json",
+      "size": 3004,
+      "sha": "2c0a10c1090d03fd8507d482361f0a05f4c70aed"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/atelier-folio.css",
+      "size": 7795,
+      "sha": "8c9e8159761e69e8cedf31f45110f86c4cf60cc0"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/presentation-contract.test.ts",
+      "size": 960,
+      "sha": "53917b3a5990d141ef915d6a1aa21118097e9ddc"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/presentation-contract.ts",
+      "size": 3845,
+      "sha": "ba797b51278aecd64f13910443501a6b707f32e9"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/site-config.ts",
+      "size": 675,
+      "sha": "b7c058a5c261e4546ecc5dcb7636884828d63006"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/AtelierExhibit.tsx",
+      "size": 7071,
+      "sha": "87526f1821e3dc289bf0179f8e5335f2a0d1ffad"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/AtelierModel.tsx",
+      "size": 42556,
+      "sha": "d0c6701ae5e58ee90021607c3d84361f184efb62"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/VistaglassCollections.tsx",
+      "size": 7360,
+      "sha": "37e823a6688e127048adb1f7a47ac4f91d7f6d5c"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/VistaglassEstate.tsx",
+      "size": 6577,
+      "sha": "ac8f6741a4a23e3fdc33f035c6049543b5ad7d43"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/VistaglassProposal.tsx",
+      "size": 20852,
+      "sha": "c2a41891a1de9b2e17cca884fe95d8e64b3c1395"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/VistaglassTour.tsx",
+      "size": 8887,
+      "sha": "0229f771e7284d650c6cd06cbc9e488d00bc14aa"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/atelier-site.ts",
+      "size": 39409,
+      "sha": "462ca40fb1383b75a57d35a56048f5df322e1564"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/draco-loader.d.ts",
+      "size": 92,
+      "sha": "ba78ed6bf47932c83399f8204d119b2efe86824f"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/draco-loader.js",
+      "size": 18947,
+      "sha": "5fc34ede19e9ade8801db496bdc2746415ecacf5"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/index.ts",
+      "size": 499,
+      "sha": "b079cc0218f10ff47eb854dc06f15a52af62dc72"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/surfaces/pavilion.css",
+      "size": 8292,
+      "sha": "fa0f4206933c176f29466637a96caa77bb24a070"
+    },
+    {
+      "path": "agent-dev-client/src/app/agent/theme.css",
+      "size": 8938,
+      "sha": "0d1d3d516603800b716b04554de95170e21dbd4c"
+    },
+    {
+      "path": "agent-dev-client/tsconfig.json",
+      "size": 896,
+      "sha": "fb2e13678daed3169306f37e2899f7bc8327ac6d"
+    },
+    {
+      "path": "agent-dev-server/bun.lock",
+      "size": 87844,
+      "sha": "5dba9ebed7ac9fa70b3a37fa03499cb64433e007"
+    },
+    {
+      "path": "agent-dev-server/esbuild.dev.mjs",
+      "size": 5875,
+      "sha": "ffaafb71b83a6b2d1f55ccb21950bd5096c4ea54"
+    },
+    {
+      "path": "agent-dev-server/package.json",
+      "size": 1466,
+      "sha": "52f3c6e646da2ee3bae6a6f83af816d2dfb71991"
+    },
+    {
+      "path": "agent-dev-server/src/bl/tools/impl/vistaglass-quote-port.test.ts",
+      "size": 2642,
+      "sha": "4b873fe7183190638036342875e62e48106dae4d"
+    },
+    {
+      "path": "agent-dev-server/src/bl/tools/impl/vistaglass-quote.tool.test.ts",
+      "size": 1550,
+      "sha": "894856d2cbc2f75055088274cc1e84dcaed88b63"
+    },
+    {
+      "path": "agent-dev-server/src/bl/tools/impl/vistaglass-quote.tool.ts",
+      "size": 5602,
+      "sha": "ca11179b685f326cc48ef0e2a17f845b5ffae1ec"
+    },
+    {
+      "path": "agent-dev-server/src/instruction.md",
+      "size": 7071,
+      "sha": "d1da82e90dfa59f7dc5479ed91d6840222a1f401"
+    },
+    {
+      "path": "agent-dev-server/src/surfaces/index.test.ts",
+      "size": 676,
+      "sha": "d995cf23791bce2a1a67c29494c793db77e3ed1b"
+    },
+    {
+      "path": "agent-dev-server/src/surfaces/index.ts",
+      "size": 615,
+      "sha": "4a5380e0b724979c87f3bf6986470d3eefc1f268"
+    },
+    {
+      "path": "agent-dev-server/src/surfaces/vistaglass-collections.ts",
+      "size": 3131,
+      "sha": "098acf8c45d6ee7ad3097489e1dc798a674d0926"
+    },
+    {
+      "path": "agent-dev-server/src/surfaces/vistaglass-estate.ts",
+      "size": 2445,
+      "sha": "ec6ca455d93c8b07f2ea0f46d30d7b47485b7777"
+    },
+    {
+      "path": "agent-dev-server/src/surfaces/vistaglass-proposal.ts",
+      "size": 3331,
+      "sha": "e97ce8ac38f1220bcf952fc1d1ab009b76b82b5c"
+    },
+    {
+      "path": "agent-dev-server/src/surfaces/vistaglass-tour.ts",
+      "size": 2291,
+      "sha": "d36f3a6c9293410c8c3520f3c90d28f9a6a2a8f0"
+    },
+    {
+      "path": "agent-dev-server/tsconfig.json",
+      "size": 1111,
+      "sha": "fb476e54cc23a26e7f8a8b8d512241cfbcc8593d"
+    },
+    {
+      "path": "shared/vistaglass-assets.ts",
+      "size": 1570,
+      "sha": "66c06590e7c08aab34f566378f2891bdff84d856"
+    },
+    {
+      "path": "shared/vistaglass-calendar.ts",
+      "size": 2014,
+      "sha": "afccedadb3f803d29814d72a64bd4f5ad6046269"
+    },
+    {
+      "path": "shared/vistaglass-estate.ts",
+      "size": 3510,
+      "sha": "7ac787d3b35a013f9c3b80a25918729ff4700536"
+    },
+    {
+      "path": "shared/vistaglass-port.test.ts",
+      "size": 3575,
+      "sha": "6295d745fe358423a1c2ffa9ebbd94f3e2e477e5"
+    },
+    {
+      "path": "shared/vistaglass-pricing.test.ts",
+      "size": 2237,
+      "sha": "6e823f5fe5f012a543fe755c2b83be2163c3b4a2"
+    },
+    {
+      "path": "shared/vistaglass-pricing.ts",
+      "size": 3538,
+      "sha": "0aecf05421cddc0a8b100083537260ca7f334764"
+    },
+    {
+      "path": "shared/vistaglass-proposal.test.ts",
+      "size": 1546,
+      "sha": "ec2c455b5603debd08a4980c8387fbef66441b25"
+    },
+    {
+      "path": "shared/vistaglass-proposal.ts",
+      "size": 11465,
+      "sha": "0c8220491c10bb2add30072f895b91d4e144d41e"
+    },
+    {
+      "path": "shared/vistaglass-tour.test.ts",
+      "size": 1589,
+      "sha": "09a84aae8dbe813075100513055e4d2eb13c0636"
+    },
+    {
+      "path": "shared/vistaglass-tour.ts",
+      "size": 2779,
+      "sha": "1277ad74e72855130abc3a6a566643911b77bbf0"
+    }
+  ],
+  "assets": [
+    {
+      "path": "agent-dev-client/static/atelier-assets/08e-blender-sheet.jpg",
+      "sha": "97cc0a5e33c07723ea559e1583fd14083cfd9bb2",
+      "size": 255118,
+      "sha256": "bbb31dc640a4139ad736a338f7aeb75ccbe38b552c0457715fe94d05aa8a7c0d"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/08e-glb-roundtrip-three-quarter.jpg",
+      "sha": "770def97743742db70f63b4d16152b5b67853bc4",
+      "size": 51872,
+      "sha256": "832cabbe3781d8aaa02ebbc54f469edfb0ee015f97623513539d8cad132c1f77"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/08e-render-front.jpg",
+      "sha": "8d0cc2c87372ec16104620a92cc7888a9ca1bc07",
+      "size": 46712,
+      "sha256": "d5cc32abc0977154f8e237199d103940658b2eca416b18e9aa2857342294fc5b"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/08e-render-interior.jpg",
+      "sha": "c98d02349fa5ac2ed13c56d375f258a2e405cc7c",
+      "size": 100651,
+      "sha256": "8722d595e03f37520c06bbbfb30798427c559d84258b8d306641d1dbe099283a"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/08e-render-three-quarter.jpg",
+      "sha": "bfb10ef136a2cf90c820b15aa859c3e0794e23ea",
+      "size": 51818,
+      "sha256": "075a694e765778f7e98410d2e9c965cfaf4b068f8df398c6895c825aa70581bc"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/08e-source-blend.jpg",
+      "sha": "b34336999cdfca142ac08e1b4b6f2660f46ca10a",
+      "size": 290888,
+      "sha256": "d8d3ca9178693a82e6cb61d7b1806f10e0779ec4143103f75af6326f19ba975e"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/09-glb-roundtrip-three-quarter.jpg",
+      "sha": "b28f2aaaf1e6e8b494a571a028139f04ac4d9ba4",
+      "size": 36595,
+      "sha256": "4ab11e74c0e8b0307055639f4d956c68fa238f1956d7fc9a36384df5760e2118"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/09-render-cutaway.jpg",
+      "sha": "5671833aaacec24e25815929d1ff39c2e6e0d9a6",
+      "size": 116592,
+      "sha256": "f9acf678f95359920bd2f5f871c62e4ace639db4d0f0fc7d5c0d7de9bbb53304"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/09-render-exterior-blue-hour.jpg",
+      "sha": "608b6509ed3afc0e6f8730760f8aedde1c3325b2",
+      "size": 77843,
+      "sha256": "9fcb19fbf276662cf153116b90715ab859c707c09ae4f411edf7b10c73e54b88"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/09-render-exterior-day.jpg",
+      "sha": "23901e6414318dbeb33b5a4b104048d35effd9d6",
+      "size": 95835,
+      "sha256": "8962d42b3d520646b879b33c07c034dea0143cc98dee40fae47ec95af3965d63"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/09-render-interior-ceremony.jpg",
+      "sha": "8c289ea7dc354d15eaff9ae6479675e22a29fc47",
+      "size": 162546,
+      "sha256": "57bb1c8d69965590ef613c9550a01e03fffe2bd18adab9c8764791cdb1ebfe89"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/09-render-roof-structure.jpg",
+      "sha": "dde1040e8d36ab28fd4aa816abe8e50b7a370a3e",
+      "size": 175494,
+      "sha256": "6efc97dafa6aa87c305fcf3628f286ffffbf12879c15b9ff01e6af7c30cb13f2"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/vistaglass-pavilion-08e.glb",
+      "sha": "5e5770ae0fc81ce03f41c5572ac8711581501641",
+      "size": 1032680,
+      "sha256": "7a5e6663b5ed7540e53c30f044a8d58cc9318365e079be58e6b082e1f298292c"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/vistaglass-pavilion-09.glb",
+      "sha": "5bf7825787404b072c2b8fd6c74cab76200e49fd",
+      "size": 1247940,
+      "sha256": "dc3a69cce07c1299b6ebce1f41704f85fbb274ef94d2da237474fcdf869f6622"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/draco/THREE_DRACO_LICENSE.txt",
+      "sha": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7",
+      "size": 1081,
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/draco/draco_decoder.js",
+      "sha": "7c84b0be2aa46407df9f3f3371d574dc165b55f8",
+      "size": 512465,
+      "sha256": "8625489da79a805f4f2a7d511c3e52d8b4085608a9d2a4d5f4f9de5db0aea04f"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/draco/draco_decoder.wasm",
+      "sha": "469904ebcb7b83523db73913a19c349528105ff8",
+      "size": 192420,
+      "sha256": "a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/draco/draco_wasm_wrapper.js",
+      "sha": "43f15568384c84f9506cd86fc4a8736e1ba2ec1f",
+      "size": 58456,
+      "sha256": "8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6"
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/aisle.webp",
+      "sha": "70f32b395a6cf8c954c7ee68f4d61c4673d664b2",
+      "size": 409812
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/estate-hero.webp",
+      "sha": "2df212c9def7b9d51de2ef7ecb51325cc74b70a0",
+      "size": 350966
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/glass-and-water.mp4",
+      "sha": "2eef9aac5ea2d3b702ef86b2594292b246a2977c",
+      "size": 1241213
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/glass-chapel-evening.webp",
+      "sha": "d541c0f622435785b1ae84d15471e81b77d6b28f",
+      "size": 179796
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/glass-chapel.webp",
+      "sha": "8d072806bdc9b30943d1eadcc372ab6488098b3b",
+      "size": 237042
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/journal-aisle.webp",
+      "sha": "c4f8152fad7171b32ddc60ae4f86a952eb2b7b0a",
+      "size": 51102
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/journal-maquette.webp",
+      "sha": "8c80e77ba6a1331e4e61db368aa49bf289200883",
+      "size": 19052
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/lakeside-bungalow.webp",
+      "sha": "80c8375273bf060c17dea20cb7370e239e6d6cc5",
+      "size": 272610
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/lakeside-reception.webp",
+      "sha": "8508ac5633b3c5420f991164136a321efe90bbde",
+      "size": 272854
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/shore.webp",
+      "sha": "209a4c1fd21d55aafe768962dd9b84e432ec38e8",
+      "size": 415196
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/vistaglass-estate-revealed-poster.webp",
+      "sha": "9be884c370f5e02105be8f6431f3649e23003edb",
+      "size": 69512
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/wedding-table.webp",
+      "sha": "3f1c2b591980f313e21eac2720229a3222208384",
+      "size": 199704
+    },
+    {
+      "path": "agent-dev-client/static/atelier-assets/woodland-treehouse.webp",
+      "sha": "8f6f927fb2928471bd2151a6ca09d46e4ef8fd4b",
+      "size": 446100
+    }
+  ],
+  "missing": [
+    "pavilion-09.blend",
+    "pavilion-09-render.blend"
+  ],
+  "snapshot": "custom Agentplace source and saved assets, not full platform export"
+}

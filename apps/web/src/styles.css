@@ -190,6 +190,13 @@ button {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.text-link svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
 }
 
 .text-link--light {
@@ -236,8 +243,7 @@ button {
   z-index: 80;
   color: var(--ink);
   border-bottom: 1px solid var(--line);
-  background: rgba(250, 250, 248, 0.94);
-  backdrop-filter: blur(14px);
+  background: rgba(241, 238, 228, 0.97);
 }
 
 .site-header__inner {

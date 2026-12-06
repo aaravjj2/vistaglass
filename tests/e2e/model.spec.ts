@@ -80,6 +80,33 @@ test.describe("pavilion model room", () => {
     expect(errors).toEqual([]);
   });
 
+  test("auto-rotates in 3D on arrival and pauses immediately on drag", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto("/model?tier=1");
+    const canvas = page.locator(".pv3-stage canvas");
+    await expect(canvas).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("Interactive 3D")).toBeVisible({ timeout: 60_000 });
+
+    const turn = page.locator(".pv3-turn");
+    await expect(turn).toHaveAttribute("aria-pressed", "true");
+
+    const slider = page.locator(".pv3-dial");
+    const h0 = await slider.getAttribute("aria-valuenow");
+    await expect
+      .poll(async () => await slider.getAttribute("aria-valuenow"), { timeout: 6_000 })
+      .not.toBe(h0);
+
+    const box = await canvas.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.48, { steps: 10 });
+      await page.mouse.up();
+    }
+    await expect(turn).toHaveAttribute("aria-pressed", "false");
+  });
+
   test("fits the pavilion on a phone", async ({ page }) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -144,7 +171,7 @@ test.describe("pavilion model room", () => {
           const element = document.querySelector(selector);
           if (!element) return null;
           const rect = element.getBoundingClientRect();
-          return { left: rect.left, right: rect.right };
+          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width };
         };
         return {
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -156,9 +183,10 @@ test.describe("pavilion model room", () => {
       expect(layout.intro, `intro visible at ${width}px`).not.toBeNull();
       expect(layout.exhibit, `exhibit visible at ${width}px`).not.toBeNull();
       if (layout.intro && layout.exhibit) {
-        expect(layout.exhibit.left, `exhibit overlaps the intro at ${width}px`).toBeGreaterThanOrEqual(
-          layout.intro.right - 1,
+        expect(layout.exhibit.top, `exhibit overlaps the intro at ${width}px`).toBeGreaterThanOrEqual(
+          layout.intro.bottom - 1,
         );
+        expect(layout.exhibit.width, `exhibit spans the stage at ${width}px`).toBeGreaterThanOrEqual(width * 0.8);
       }
     }
     await page.setViewportSize({ width: 1440, height: 980 });
@@ -192,6 +220,12 @@ test.describe("pavilion model room", () => {
     await page.locator(".pv-stops button", { hasText: "Approach" }).click();
     await page.getByRole("button", { name: /^Daylight$/ }).click();
     await expect(plate).toHaveAttribute("src", /09-render-exterior-day\.webp$/);
+
+    // returning to dusk Approach exposes the interactive 36-angle Blender turntable
+    await page.getByRole("button", { name: /^Evening$/ }).click();
+    await expect(plate).toHaveAttribute("src", /09-render-exterior-blue-hour\.webp$/);
+    await page.getByRole("button", { name: "Turn right" }).click();
+    await expect(plate).toHaveAttribute("src", /\/atelier-assets\/turntable\/frame-01\.webp$/);
 
     await exhibit.screenshot({ path: path.join(artifacts, "model-room-plates.png") });
   });

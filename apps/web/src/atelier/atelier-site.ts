@@ -16,6 +16,12 @@ export interface Tracker {
   emitters?: Set<THREE.MeshStandardMaterial>;
 }
 
+export interface SiteOptions {
+  mobile: boolean;
+  /** Tier 2 caches the lake reflection statically per viewpoint instead of re-rendering on drag. */
+  lightweight?: boolean;
+}
+
 export interface Site {
   group: THREE.Group;
   /** Sky dome sized for PMREM capture (fits inside the default cube-camera far plane). */
@@ -24,6 +30,8 @@ export interface Site {
   /** The reflective lake, so other mirror passes can skip re-rendering it. */
   water: THREE.Object3D | null;
   update: (seconds: number, camera: THREE.Camera) => void;
+  /** Mark the lake reflection dirty after lighting, load, or context changes. */
+  invalidateWater: () => void;
   /** Switch the sky, lake and site lights between the blue-hour wedding and a clear afternoon. */
   setDaylight: (on: boolean) => void;
 }
@@ -212,16 +220,16 @@ function waterNormals(tracker: Tracker) {
 }
 
 function terrain(tracker: Tracker) {
-  const geometry = track(tracker, new THREE.PlaneGeometry(380, 380, 230, 230));
+  const geometry = track(tracker, new THREE.PlaneGeometry(380, 380, 96, 96));
   geometry.rotateX(-Math.PI / 2);
   geometry.translate(0, 0, -40);
   const position = geometry.getAttribute("position") as THREE.BufferAttribute;
   const colors = new Float32Array(position.count * 3);
-  const lawn = new THREE.Color("#4c6b3b");
-  const meadow = new THREE.Color("#3a5630");
-  const forest = new THREE.Color("#22341f");
-  const shore = new THREE.Color("#8b7f66");
-  const bed = new THREE.Color("#1f3031");
+  const lawn = new THREE.Color("#3b5231");
+  const meadow = new THREE.Color("#2d4227");
+  const forest = new THREE.Color("#1d2b1c");
+  const shore = new THREE.Color("#7d735e");
+  const bed = new THREE.Color("#192728");
   const color = new THREE.Color();
   for (let i = 0; i < position.count; i += 1) {
     const x = position.getX(i);
@@ -231,8 +239,8 @@ function terrain(tracker: Tracker) {
     const q = lakeField(x, z);
     const near = 1 - smooth(16, 34, Math.hypot(x * 0.9, (z + 2) * 0.62));
     const noise = 0.5 + 0.5 * Math.sin(x * 0.37 + Math.sin(z * 0.21) * 2.0) * Math.cos(z * 0.29 - x * 0.07);
-    color.copy(meadow).lerp(lawn, near * 0.85 + noise * 0.15);
-    color.lerp(forest, smooth(0.8, 6, h) * 0.9);
+    color.copy(meadow).lerp(lawn, near * 0.8 + noise * 0.2);
+    color.lerp(forest, smooth(0.8, 6, h) * 0.92);
     color.lerp(shore, smooth(-3.2, -0.6, q) * (1 - smooth(0.4, 2.2, q)));
     color.lerp(bed, smooth(0.4, 3.5, q));
     colors[i * 3] = color.r;
@@ -243,7 +251,7 @@ function terrain(tracker: Tracker) {
   geometry.computeVertexNormals();
   const material = trackMaterial(
     tracker,
-    new THREE.MeshStandardMaterial({ name: "lawn-and-shore", vertexColors: true, roughness: 0.96, metalness: 0, envMapIntensity: 0.32 }),
+    new THREE.MeshStandardMaterial({ name: "lawn-and-shore", vertexColors: true, roughness: 0.97, metalness: 0, envMapIntensity: 0.26 }),
   );
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = "landscape";
@@ -296,26 +304,30 @@ function jitter(geometry: THREE.BufferGeometry, amount: number) {
 }
 
 function crownGeometry(tracker: Tracker) {
-  const blobs = ([
-    [0, 0, 0, 1.9],
-    [1.25, -0.35, 0.3, 1.35],
-    [-1.15, -0.2, -0.45, 1.45],
-    [0.2, 0.95, -0.2, 1.3],
-    [-0.35, -0.45, 1.15, 1.2],
-  ] as Array<[number, number, number, number]>).map(([x, y, z, r]) => jitter(new THREE.IcosahedronGeometry(r, 2), 0.2).translate(x, y + 4.7, z));
-  // Welded, smooth-shaded lobes read as soft foliage masses rather than faceted low-poly blobs.
-  const merged = mergeVertices(mergeGeometries(blobs).deleteAttribute("normal").deleteAttribute("uv"));
-  blobs.forEach((g) => g.dispose());
+  // Sculpted, layered boughs rather than spherical blobs so trees frame the pavilion naturally.
+  const boughs = ([
+    [0, 0.2, 0, 2.0, 0.62],
+    [1.35, -0.35, 0.35, 1.45, 0.58],
+    [-1.25, -0.25, -0.5, 1.5, 0.6],
+    [0.2, 1.05, -0.15, 1.35, 0.65],
+    [-0.4, -0.5, 1.25, 1.25, 0.56],
+    [0.85, 0.45, -1.0, 1.15, 0.58],
+    [-0.95, 0.55, 0.8, 1.15, 0.6],
+  ] as Array<[number, number, number, number, number]>).map(([x, y, z, r, sy]) =>
+    jitter(new THREE.IcosahedronGeometry(r, 1), 0.28).scale(1, sy, 1).translate(x, y + 4.9, z),
+  );
+  const merged = mergeVertices(mergeGeometries(boughs).deleteAttribute("normal").deleteAttribute("uv"));
+  boughs.forEach((g) => g.dispose());
   merged.computeVertexNormals();
   return track(tracker, merged);
 }
 
 function coniferGeometry(tracker: Tracker) {
   const tiers = ([
-    [2.0, 3.0, 2.6],
-    [1.55, 2.7, 4.2],
-    [1.05, 2.4, 5.7],
-  ] as Array<[number, number, number]>).map(([r, h, y]) => jitter(new THREE.ConeGeometry(r, h, 12, 2), 0.12).translate(0, y, 0));
+    [1.95, 2.8, 2.5],
+    [1.5, 2.5, 4.1],
+    [1.0, 2.3, 5.5],
+  ] as Array<[number, number, number]>).map(([r, h, y]) => jitter(new THREE.ConeGeometry(r, h, 9, 1), 0.14).translate(0, y, 0));
   const merged = mergeGeometries(tiers);
   tiers.forEach((g) => g.dispose());
   merged.computeVertexNormals();
@@ -333,27 +345,28 @@ function trees(tracker: Tracker) {
     { x: -13, z: -31, s: 1.0, kind: 1 },
     { x: 12, z: -40, s: 1.1, kind: 0 },
   ];
-  for (let attempt = 0; attempt < 2600 && spots.length < 190; attempt += 1) {
+  for (let attempt = 0; attempt < 2200 && spots.length < 115; attempt += 1) {
     const x = (next() - 0.5) * 250;
     const z = -150 + next() * 205;
     if (lakeField(x, z) > -3.5) continue;
-    if (Math.hypot(x * 0.9, (z + 2) * 0.62) < 21) continue;
-    if (Math.abs(x) < 10 && z < -12 && z > -62) continue;
+    // Keep the immediate pavilion approach & sightlines open so foliage frames rather than crowds the glass.
+    if (Math.hypot(x * 0.9, (z + 2) * 0.62) < 23) continue;
+    if (Math.abs(x) < 11 && z < -12 && z > -64) continue;
     const back = smooth(-20, -90, z) + smooth(-20, -90, x);
     if (next() > 0.35 + back * 0.6) continue;
-    spots.push({ x, z, s: 0.85 + next() * 0.75, kind: next() < 0.32 ? 1 : 0 });
+    spots.push({ x, z, s: 0.85 + next() * 0.72, kind: next() < 0.36 ? 1 : 0 });
   }
 
-  const trunkGeometry = track(tracker, new THREE.CylinderGeometry(0.17, 0.28, 3.6, 6).translate(0, 1.8, 0));
-  const trunkMaterial = trackMaterial(tracker, new THREE.MeshStandardMaterial({ name: "bark", color: "#3a2d23", roughness: 0.95, envMapIntensity: 0.3 }));
+  const trunkGeometry = track(tracker, new THREE.CylinderGeometry(0.13, 0.24, 3.8, 6).translate(0, 1.9, 0));
+  const trunkMaterial = trackMaterial(tracker, new THREE.MeshStandardMaterial({ name: "bark", color: "#32261e", roughness: 0.95, envMapIntensity: 0.25 }));
   const leafMaterial = trackMaterial(
     tracker,
-    new THREE.MeshStandardMaterial({ name: "foliage", color: "#ffffff", roughness: 0.88, metalness: 0, envMapIntensity: 0.38 }),
+    new THREE.MeshStandardMaterial({ name: "foliage", color: "#ffffff", roughness: 0.92, metalness: 0, envMapIntensity: 0.28 }),
   );
   const crowns = [crownGeometry(tracker), coniferGeometry(tracker)];
   const palettes = [
-    ["#34502c", "#3f5c31", "#2c4527", "#4b6234", "#5a5d2f"],
-    ["#203a2a", "#26432f", "#1d3326"],
+    ["#263b23", "#2e4429", "#21331f", "#364a2b", "#3d4628"],
+    ["#1b2e23", "#203628", "#17271f"],
   ].map((list) => list.map((hex) => new THREE.Color(hex)));
   const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, spots.length);
   const leaves = crowns.map((geometry, kind) => new THREE.InstancedMesh(geometry, leafMaterial, spots.filter((s) => s.kind === kind).length));
@@ -563,8 +576,8 @@ function festoons(tracker: Tracker) {
   wireGeometry.setAttribute("position", new THREE.Float32BufferAttribute(wire, 3));
   group.add(new THREE.LineSegments(wireGeometry, trackMaterial(tracker, new THREE.LineBasicMaterial({ name: "festoon-wire", color: "#15120f" }))));
   const bulbMesh = new THREE.InstancedMesh(
-    track(tracker, new THREE.SphereGeometry(0.058, 10, 8)),
-    trackMaterial(tracker, new THREE.MeshBasicMaterial({ name: "festoon-bulb", color: new THREE.Color(4.6, 2.75, 1.25) })),
+    track(tracker, new THREE.SphereGeometry(0.042, 8, 6)),
+    trackMaterial(tracker, new THREE.MeshBasicMaterial({ name: "festoon-bulb", color: new THREE.Color(2.3, 1.48, 0.74) })),
     bulbs.length,
   );
   bulbs.forEach((p, i) => {
@@ -692,27 +705,24 @@ function planting(tracker: Tracker) {
   const quaternion = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
 
-  // Low clipped boxwood framing the terrace's long edges; the lake end stays open to the view.
-  const clumps: Array<[number, number, number]> = [];
+  // Architectural clipped hedging borders along the terrace flanks (continuous linear form, not separated spheres).
+  const hedgeMat = trackMaterial(tracker, new THREE.MeshStandardMaterial({ name: "boxwood", color: "#273c24", roughness: 0.92, envMapIntensity: 0.25 }));
+  const hedgeSideGeo = track(tracker, new THREE.BoxGeometry(0.72, 0.52, 24.4));
+  const hedgeBackGeo = track(tracker, new THREE.BoxGeometry(4.6, 0.52, 0.72));
   for (const side of [-1, 1]) {
-    for (let z = -14.6; z <= 9.8; z += 0.62) clumps.push([side * 8.25, z, 1]);
+    const hedgeRun = new THREE.Mesh(hedgeSideGeo, hedgeMat);
+    hedgeRun.position.set(side * 8.22, 0.26, -2.4);
+    hedgeRun.castShadow = true;
+    hedgeRun.receiveShadow = true;
+    group.add(hedgeRun);
   }
-  for (let x = -7.6; x <= -3.2; x += 0.62) clumps.push([x, -15.95, 1], [-x, -15.95, 1]);
-  const hedge = new THREE.InstancedMesh(
-    track(tracker, jitter(new THREE.IcosahedronGeometry(0.5, 2), 0.12)),
-    trackMaterial(tracker, new THREE.MeshStandardMaterial({ name: "boxwood", color: "#ffffff", roughness: 0.9, envMapIntensity: 0.35 })),
-    clumps.length,
-  );
-  const leaf = new THREE.Color();
-  clumps.forEach(([x, z], i) => {
-    quaternion.setFromAxisAngle(up, next() * Math.PI);
-    matrix.compose(new THREE.Vector3(x, 0.28, z), quaternion, new THREE.Vector3(0.95 + next() * 0.15, 0.78 + next() * 0.1, 0.95 + next() * 0.15));
-    hedge.setMatrixAt(i, matrix);
-    hedge.setColorAt(i, leaf.set("#2f4a2a").offsetHSL(0, 0, (next() - 0.5) * 0.05));
-  });
-  hedge.castShadow = true;
-  hedge.receiveShadow = true;
-  group.add(hedge);
+  for (const side of [-1, 1]) {
+    const hedgeEnd = new THREE.Mesh(hedgeBackGeo, hedgeMat);
+    hedgeEnd.position.set(side * 5.4, 0.26, -15.95);
+    hedgeEnd.castShadow = true;
+    hedgeEnd.receiveShadow = true;
+    group.add(hedgeEnd);
+  }
 
   // Gravel beds either side of the gable steps for the uplit ornamental grasses.
   const gravel = trackMaterial(tracker, new THREE.MeshStandardMaterial({ name: "planting-bed", color: "#2f2b25", roughness: 0.95 }));
@@ -723,46 +733,34 @@ function planting(tracker: Tracker) {
     group.add(bed);
   }
 
-  // White hydrangea drifts at the four terrace corners and either side of the porch.
-  const beds: Array<[number, number]> = [[-8.4, 11.4], [8.7, 9.3], [-8.6, -16.3], [8.6, -16.3], [-4.4, -16.6], [4.4, -16.6]];
+  // Low natural terrace corner foliage drifts (subdued olive-sage tones, no round white spheres).
+  const beds: Array<[number, number]> = [[-8.4, 11.2], [8.6, 9.4], [-8.6, -16.3], [8.6, -16.3], [-4.4, -16.6], [4.4, -16.6]];
   const shrubs: THREE.Matrix4[] = [];
-  const blooms: THREE.Matrix4[] = [];
-  const bloomColors: THREE.Color[] = [];
-  const whites = ["#f5f1e8", "#efe9dc", "#f3e4df", "#e9eee4"].map((hex) => new THREE.Color(hex));
+  const shrubColors: THREE.Color[] = [];
+  const greens = ["#293d25", "#31472c", "#243722", "#3a4d30"].map((hex) => new THREE.Color(hex));
   for (const [bx, bz] of beds) {
-    for (let k = 0; k < 6; k += 1) {
-      const x = bx + (next() - 0.5) * 1.8;
-      const z = bz + (next() - 0.5) * 1.3;
-      const s = 0.45 + next() * 0.3;
-      const y = groundHeight(x, z) + s * 0.6;
-      shrubs.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), quaternion, new THREE.Vector3(s * 1.2, s, s * 1.2)));
-      for (let b = 0; b < 5; b += 1) {
-        const a = next() * Math.PI * 2;
-        const r = s * (0.55 + next() * 0.45);
-        const bs = 0.17 + next() * 0.08;
-        blooms.push(new THREE.Matrix4().compose(new THREE.Vector3(x + Math.cos(a) * r, y + s * (0.35 + next() * 0.45), z + Math.sin(a) * r), quaternion, new THREE.Vector3(bs, bs * 0.85, bs)));
-        bloomColors.push(whites[Math.floor(next() * whites.length)]!);
-      }
+    for (let k = 0; k < 5; k += 1) {
+      const x = bx + (next() - 0.5) * 1.5;
+      const z = bz + (next() - 0.5) * 1.1;
+      const s = 0.36 + next() * 0.22;
+      const y = groundHeight(x, z) + s * 0.35;
+      quaternion.setFromAxisAngle(up, next() * Math.PI);
+      shrubs.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), quaternion, new THREE.Vector3(s * 1.35, s * 0.65, s * 1.35)));
+      shrubColors.push(greens[Math.floor(next() * greens.length)]!);
     }
   }
   const shrubMesh = new THREE.InstancedMesh(
-    track(tracker, jitter(new THREE.IcosahedronGeometry(1, 1), 0.2)),
-    trackMaterial(tracker, new THREE.MeshStandardMaterial({ name: "hydrangea-leaf", color: "#35502e", roughness: 0.88, flatShading: true, envMapIntensity: 0.35 })),
+    track(tracker, jitter(new THREE.IcosahedronGeometry(1, 1), 0.28)),
+    trackMaterial(tracker, new THREE.MeshStandardMaterial({ name: "hydrangea-leaf", color: "#ffffff", roughness: 0.92, envMapIntensity: 0.24 })),
     shrubs.length,
   );
-  shrubs.forEach((m, i) => shrubMesh.setMatrixAt(i, m));
-  const bloomMesh = new THREE.InstancedMesh(
-    track(tracker, jitter(new THREE.IcosahedronGeometry(1, 1), 0.25)),
-    trackMaterial(tracker, new THREE.MeshStandardMaterial({ name: "hydrangea-bloom", color: "#ffffff", roughness: 0.75, envMapIntensity: 0.55 })),
-    blooms.length,
-  );
-  blooms.forEach((m, i) => {
-    bloomMesh.setMatrixAt(i, m);
-    bloomMesh.setColorAt(i, bloomColors[i]!);
+  shrubs.forEach((m, i) => {
+    shrubMesh.setMatrixAt(i, m);
+    shrubMesh.setColorAt(i, shrubColors[i]!);
   });
   shrubMesh.castShadow = true;
-  bloomMesh.castShadow = true;
-  group.add(shrubMesh, bloomMesh);
+  shrubMesh.receiveShadow = true;
+  group.add(shrubMesh);
   return group;
 }
 
@@ -802,25 +800,27 @@ function farTreeline(tracker: Tracker) {
   return mesh;
 }
 
-export function buildSite(tracker: Tracker, options: { mobile: boolean }): Site {
+export function buildSite(tracker: Tracker, options: SiteOptions): Site {
   const group = new THREE.Group();
   group.name = "vistaglass-dusk-site";
   const sky = skyMaterial(tracker);
-  const dome = new THREE.Mesh(track(tracker, new THREE.SphereGeometry(1600, 48, 24)), sky);
+  const dome = new THREE.Mesh(track(tracker, new THREE.SphereGeometry(1600, 36, 18)), sky);
   dome.name = "sky-dome";
   dome.renderOrder = -1;
   group.add(dome);
 
   const environmentScene = new THREE.Scene();
-  environmentScene.add(new THREE.Mesh(track(tracker, new THREE.SphereGeometry(40, 32, 16)), sky));
+  environmentScene.add(new THREE.Mesh(track(tracker, new THREE.SphereGeometry(40, 24, 12)), sky));
   const slabs = slabTexture(tracker);
 
+  const farForest = farTreeline(tracker);
+  const shoreGroup = shoreline(tracker);
   group.add(
     terrain(tracker),
     distantHills(tracker),
-    farTreeline(tracker),
+    farForest,
     trees(tracker),
-    shoreline(tracker),
+    shoreGroup,
     jetty(tracker),
     hardscape(tracker, slabs),
     planting(tracker),
@@ -828,25 +828,62 @@ export function buildSite(tracker: Tracker, options: { mobile: boolean }): Site 
   );
 
   let water: Water | null = null;
+  let waterDirty = true;
+  let waterTick = 0;
+  const lastWaterPos = new THREE.Vector3(Infinity, Infinity, Infinity);
+  const lastWaterQuat = new THREE.Quaternion();
+  const curWaterPos = new THREE.Vector3();
+  const curWaterQuat = new THREE.Quaternion();
+
   try {
     const normals = waterNormals(tracker);
     const waterGeometry = track(tracker, new THREE.PlaneGeometry(1200, 1200));
+    const waterRes = options.lightweight ? 256 : options.mobile ? 384 : 512;
     water = new Water(waterGeometry, {
-      textureWidth: options.mobile ? 384 : 1024,
-      textureHeight: options.mobile ? 384 : 1024,
+      textureWidth: waterRes,
+      textureHeight: waterRes,
       waterNormals: normals,
       sunDirection: SUN.clone(),
       sunColor: 0x9c7b74,
-      waterColor: 0x0a1926,
+      waterColor: 0x081722,
       // Calm blue-hour water: long, nearly mirror reflections of the lit pavilion.
-      distortionScale: 0.34,
+      distortionScale: 0.28,
       fog: true,
     });
-    water.material.uniforms.size!.value = 3.2;
+    water.material.uniforms.size!.value = 3.0;
     tracker.materials.add(water.material);
     water.rotation.x = -Math.PI / 2;
     water.position.set(0, WATER_LEVEL, 40);
     water.name = "lake";
+
+    // Cache planar lake reflections when the camera is stationary, and throttle during motion.
+    // Normal-map ripple animation still runs every frame in the water fragment shader at ~0 cost.
+    const baseWaterRender = water.onBeforeRender;
+    water.onBeforeRender = (renderer, scene, camera, geometry, material, groupObj) => {
+      camera.getWorldPosition(curWaterPos);
+      camera.getWorldQuaternion(curWaterQuat);
+      const moved =
+        curWaterPos.distanceToSquared(lastWaterPos) > 1e-4 ||
+        1 - Math.abs(curWaterQuat.dot(lastWaterQuat)) > 1e-5;
+      waterTick += 1;
+
+      if (!waterDirty) {
+        if (!moved) return;
+        if (options.lightweight) return;
+        // Skip interior lake reflection re-captures and throttle exterior motion updates to every 3rd frame.
+        const insideHall = Math.abs(curWaterPos.x) < 5.7 && curWaterPos.z > -9.2 && curWaterPos.z < 9.2 && curWaterPos.y < 6.2;
+        if (insideHall || waterTick % 3 !== 0) return;
+      }
+
+      waterDirty = false;
+      lastWaterPos.copy(curWaterPos);
+      lastWaterQuat.copy(curWaterQuat);
+
+      const prevFar = farForest.visible;
+      farForest.visible = false;
+      baseWaterRender.call(water, renderer, scene, camera, geometry, material, groupObj);
+      farForest.visible = prevFar;
+    };
     group.add(water);
   } catch {
     const fallback = new THREE.Mesh(
@@ -862,7 +899,11 @@ export function buildSite(tracker: Tracker, options: { mobile: boolean }): Site 
     environmentScene,
     water,
     sunDirection: SUN.clone(),
+    invalidateWater() {
+      waterDirty = true;
+    },
     setDaylight(on) {
+      waterDirty = true;
       const palette = on ? SKY_PALETTES.day : SKY_PALETTES.dusk;
       for (const [key, hex] of Object.entries(palette)) (sky.uniforms[key]!.value as THREE.Color).set(hex);
       (sky.uniforms.sunDir!.value as THREE.Vector3).copy(on ? DAY_SUN : SUN);
@@ -879,12 +920,12 @@ export function buildSite(tracker: Tracker, options: { mobile: boolean }): Site 
       const uniforms = water.material.uniforms;
       (uniforms.sunDirection!.value as THREE.Vector3).copy(on ? DAY_SUN : SUN);
       (uniforms.sunColor!.value as THREE.Color).set(on ? 0xfff1dc : 0x9c7b74);
-      (uniforms.waterColor!.value as THREE.Color).set(on ? 0x1f3f4a : 0x0a1926);
+      (uniforms.waterColor!.value as THREE.Color).set(on ? 0x183743 : 0x081722);
     },
     update(seconds, camera) {
       if (!water) return;
       const uniforms = water.material.uniforms;
-      uniforms.time!.value = seconds * 0.38;
+      uniforms.time!.value = seconds * 0.34;
       (uniforms.eye!.value as THREE.Vector3).setFromMatrixPosition(camera.matrixWorld);
     },
   };

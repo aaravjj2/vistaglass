@@ -129,3 +129,10 @@ export const Sparkle = (props: IconProps) => (
     <path d="M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6Z" />
   </Stroke>
 );
+
+export const MapPin = (props: IconProps) => (
+  <Stroke {...props}>
+    <path d="M12 21s6-5.4 6-10.5a6 6 0 1 0-12 0C6 15.6 12 21 12 21Z" />
+    <circle cx="12" cy="10.5" r="2.2" />
+  </Stroke>
+);

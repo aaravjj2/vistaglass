@@ -122,5 +122,6 @@ artifacts/round-05/studies/pass-two/*
 *.local.cjs
 *.local
 
-# round-10 verification recordings are generated on demand
+# round-10 & round-11 verification recordings are generated on demand
 artifacts/round-10/video/
+artifacts/round-11/video/

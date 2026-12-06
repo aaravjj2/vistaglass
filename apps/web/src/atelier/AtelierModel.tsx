@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
-import { Focus, MoonStar, Pause, Play, Rotate3d, RotateCcw, RotateCw, Sun } from "./icons.js";
+import { Focus, MapPin, MoonStar, Pause, Play, RotateCcw, RotateCw, Sun } from "./icons.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
@@ -10,7 +10,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
-import { buildSite, DAIS_TOP, DAY_SUN, FLOOR, groundHeight, JETTY, PLINTH, UPLIT_TREES, type Tracker } from "./atelier-site.js";
+import { buildSite, DAIS_TOP, DAY_SUN, FLOOR, JETTY, PLINTH, type Tracker } from "./atelier-site.js";
 import type { Failure, QualityTier } from "./webgl.js";
 
 type View = "approach" | "roof" | "nave" | "altar";
@@ -30,6 +30,7 @@ interface AtelierModelProps {
   onReady: (stats: ModelStats) => void;
   onFailure: (failure: Failure) => void;
   onRestore: () => void;
+  onDaylightChange?: (daylight: boolean) => void;
 }
 
 interface StageHandle {
@@ -51,15 +52,15 @@ const IDLE_RESUME_MS = 9000;
  */
 const QUALITY = {
   1: {
-    pixelRatio: 1.75,
-    shadowSize: 2048,
+    pixelRatio: 1.25,
+    shadowSize: 1024,
     mirror: true,
-    mirrorWidth: 768,
-    mirrorHeight: 512,
+    mirrorWidth: 512,
+    mirrorHeight: 340,
     bloom: true,
     lampStride: 1,
-    uplightCount: Number.POSITIVE_INFINITY,
-    antialias: true,
+    uplightCount: 4,
+    antialias: false,
     backgroundCompile: true,
   },
   2: {
@@ -233,27 +234,44 @@ const EMISSION: Array<[RegExp, number]> = [
 function tuneMaterial(material: THREE.Material, tracker: Tracker): THREE.Material {
   tracker.materials.add(material);
   const name = material.name;
+  // Architectural glass: physical clearcoat + environment reflection + interior transparency
+  // without triggering Three.js's full-scene transmission render pass + mipmap generation every frame.
   if (/Glass/i.test(name)) {
+    const isRoof = /Roof/i.test(name);
+    const isLantern = /Lantern/i.test(name);
     const glass = new THREE.MeshPhysicalMaterial({
       name: `${name}.clear`,
-      color: "#f1f7f4",
-      metalness: 0,
-      roughness: /Roof|Lantern/i.test(name) ? 0.04 : 0.015,
-      transmission: 1,
-      thickness: 0.05,
+      color: isRoof ? "#c9dcd8" : "#dbe7e3",
+      metalness: 0.08,
+      roughness: isRoof ? 0.05 : 0.025,
+      transparent: true,
+      opacity: isRoof ? 0.28 : isLantern ? 0.2 : 0.22,
       ior: 1.52,
-      // A faint low-iron green in thick sections, and crisp sky reflections at grazing angles.
-      attenuationColor: new THREE.Color("#e4efe8"),
-      attenuationDistance: 2.5,
+      reflectivity: 0.92,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
       specularIntensity: 1,
       specularColor: new THREE.Color("#fff3e2"),
-      envMapIntensity: 1.6,
+      envMapIntensity: isRoof ? 2.1 : 1.75,
+      depthWrite: false,
       side: THREE.DoubleSide,
     });
     tracker.materials.add(glass);
     return glass;
   }
+  if (/Crystal/i.test(name) && material instanceof THREE.MeshPhysicalMaterial) {
+    material.transmission = 0;
+    material.transparent = true;
+    material.opacity = 0.78;
+    material.roughness = 0.04;
+    material.clearcoat = 1;
+    material.envMapIntensity = 2.4;
+    return material;
+  }
   if (!(material instanceof THREE.MeshStandardMaterial)) return material;
+  if (material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0) {
+    material.transmission = 0;
+  }
   // Colours, roughness and texture maps come from the Blender materials. Only the image-based reflection
   // strength is set per family, and emitters are brought down from Cycles strengths to values that read as
   // warm lamps under neutral tone mapping without blooming into haze.
@@ -277,7 +295,7 @@ function tuneMaterial(material: THREE.Material, tracker: Tracker): THREE.Materia
   return material;
 }
 
-export default function AtelierModel({ view, tier, onReady, onFailure, onRestore }: AtelierModelProps) {
+export default function AtelierModel({ view, tier, onReady, onFailure, onRestore, onDaylightChange }: AtelierModelProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const dialRef = useRef<SVGGElement>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
@@ -294,14 +312,14 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
   const resumeArmed = useRef(false);
   const [turning, setTurningState] = useState(!reducedMotion.current && !isInside(view));
   const [daylight, setDaylightState] = useState(false);
+  const [showTags, setShowTags] = useState(false);
+  const showTagsRef = useRef(false);
   const [ready, setReady] = useState(false);
-  const [hint, setHint] = useState(true);
   const drag = useRef<{ x: number } | null>(null);
 
   const noteInteraction = () => {
     lastInteraction.current = performance.now();
     resumeArmed.current = !userPaused.current;
-    setHint(false);
   };
 
   useEffect(() => {
@@ -323,13 +341,17 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
 
   useEffect(() => {
     handleRef.current?.setDaylight(daylight);
-  }, [daylight]);
+    onDaylightChange?.(daylight);
+  }, [daylight, onDaylightChange]);
 
   useEffect(() => {
-    if (!ready || !hint) return;
-    const id = window.setTimeout(() => setHint(false), 9000);
-    return () => window.clearTimeout(id);
-  }, [ready, hint]);
+    showTagsRef.current = showTags;
+    if (!showTags) {
+      tagRefs.current.forEach((element) => {
+        if (element) element.style.opacity = "0";
+      });
+    }
+  }, [showTags]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -391,12 +413,13 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     controls.touches.ONE = THREE.TOUCH.ROTATE;
     controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
 
-    const site = buildSite(tracker, { mobile });
+    const site = buildSite(tracker, { mobile, lightweight: tier === 2 });
     scene.add(site.group);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
-    let environment = pmrem.fromScene(site.environmentScene, 0.02);
-    scene.environment = environment.texture;
+    const duskEnv = pmrem.fromScene(site.environmentScene, 0.02);
+    let dayEnv: THREE.WebGLRenderTarget | null = null;
+    scene.environment = duskEnv.texture;
     scene.environmentIntensity = 0.72;
 
     // Blue hour: a cool sky fill and a soft rose afterglow from the sunset side; the pavilion's own light does the rest.
@@ -411,28 +434,23 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 36, bottom: -36, near: 10, far: 200 });
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
-    sun.shadow.radius = 3;
+    sun.shadow.radius = 2;
     scene.add(sun, sun.target);
 
+    // Consolidated warm architectural light rig: fewer per-fragment point-light loops while preserving every key pool.
     const lamps: Array<[number, number, number, number, number]> = [
-      // The three crystal chandeliers on the ridge line, then a soft fill along each row of soffit downlights.
-      [0, 4.2, -4.5, 16, 10], [0, 4.2, 0, 16, 10], [0, 4.2, 4.5, 16, 10],
-      [-3.2, 3.6, -5.5, 12, 9], [3.2, 3.6, -5.5, 12, 9],
-      [-3.2, 3.6, 0.5, 12, 9], [3.2, 3.6, 0.5, 12, 9],
-      // Candlelight pooling on the aisle floor and around the dais lanterns.
-      [0, FLOOR + 0.45, -2.2, 5, 8], [0, DAIS_TOP + 0.45, 6.1, 5, 6],
-      [0, 2.0 + PLINTH, -11.5, 10, 10], [0, 2.6, -24, 10, 14], [0, 2.6, -36, 10, 14],
-      [JETTY.x, 1.2, JETTY.end - 0.6, 5, 8],
+      [0, 4.2, -4.5, 18, 12], [0, 4.2, 0, 18, 12], [0, 4.2, 4.5, 18, 12],
+      [-3.1, 3.6, -2.5, 14, 11], [3.1, 3.6, -2.5, 14, 11],
+      [0, FLOOR + 0.55, -2.2, 6, 9],
+      [0, 2.0 + PLINTH, -11.5, 11, 11],
+      [0, 2.4, -27, 11, 16],
+      [JETTY.x, 1.2, JETTY.end - 0.6, 5, 9],
     ];
-    // Uplights washing the stone corner piers from the plinth (lake-end pair first) and the specimen trees.
+    // Uplights washing the four stone corner piers from the plinth (lake-end pair first).
     const uplights: Array<[number, number, number, number, number]> = [
-      [-6.3, PLINTH + 0.4, 9.9, 7, 6], [6.3, PLINTH + 0.4, 9.9, 7, 6],
-      [-6.3, PLINTH + 0.4, -9.9, 7, 6], [6.3, PLINTH + 0.4, -9.9, 7, 6],
+      [-6.45, PLINTH + 0.35, 10.05, 5, 6.5], [6.45, PLINTH + 0.35, 10.05, 5, 6.5],
+      [-6.45, PLINTH + 0.35, -10.05, 5, 6.5], [6.45, PLINTH + 0.35, -10.05, 5, 6.5],
     ];
-    UPLIT_TREES.forEach(([x, z]) => {
-      const toward = new THREE.Vector2(-x, -z).normalize().multiplyScalar(0.9);
-      uplights.push([x + toward.x, groundHeight(x, z) + 0.45, z + toward.y, 15, 10]);
-    });
     const lampLights: THREE.PointLight[] = [];
     const uplightLights: THREE.PointLight[] = [];
     const addLamp = (color: string, list: THREE.PointLight[]) => ([x, y, z, intensity, distance]: [number, number, number, number, number]) => {
@@ -472,13 +490,39 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     floorMirror.position.set(0, FLOOR + 0.003, 0);
     floorMirror.visible = false;
     floorMirror.renderOrder = 1;
+
+    const mirrorHiddenNames = new Set(["landscape", "trees", "far-treeline", "shoreline", "lakeside-jetty", "festoon-lights", "terrace-planting", "lake"]);
+    const mirrorHiddenNodes: THREE.Object3D[] = [];
+    site.group.traverse((child) => {
+      if (mirrorHiddenNames.has(child.name)) mirrorHiddenNodes.push(child);
+    });
+    let mirrorDirty = true;
+    let mirrorTick = 0;
+    const lastMirrorPos = new THREE.Vector3(Infinity, Infinity, Infinity);
+    const lastMirrorQuat = new THREE.Quaternion();
+    const curMirrorPos = new THREE.Vector3();
+    const curMirrorQuat = new THREE.Quaternion();
     const mirrorRender = floorMirror.onBeforeRender;
     floorMirror.onBeforeRender = (r, sc, cam, geometry, material, group) => {
-      // The lake already renders its own reflection; skip it inside the floor's mirror pass.
-      const lake = site.water;
-      if (lake) lake.visible = false;
+      cam.getWorldPosition(curMirrorPos);
+      cam.getWorldQuaternion(curMirrorQuat);
+      const moved =
+        curMirrorPos.distanceToSquared(lastMirrorPos) > 1e-4 ||
+        1 - Math.abs(curMirrorQuat.dot(lastMirrorQuat)) > 1e-5;
+      mirrorTick += 1;
+      if (!mirrorDirty && (!moved || mirrorTick % 2 !== 0)) return;
+      mirrorDirty = false;
+      lastMirrorPos.copy(curMirrorPos);
+      lastMirrorQuat.copy(curMirrorQuat);
+
+      const prevVis = mirrorHiddenNodes.map((node) => node.visible);
+      mirrorHiddenNodes.forEach((node) => {
+        node.visible = false;
+      });
       mirrorRender.call(floorMirror, r, sc, cam, geometry, material, group);
-      if (lake) lake.visible = true;
+      mirrorHiddenNodes.forEach((node, idx) => {
+        node.visible = prevVis[idx]!;
+      });
     };
     scene.add(floorMirror);
 
@@ -488,7 +532,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       try {
         composer = new EffectComposer(renderer);
         composer.addPass(new RenderPass(scene, camera));
-        bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), mobile ? 0.45 : 0.55, 0.6, 0.92);
+        bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), mobile ? 0.38 : 0.44, 0.55, 0.92);
         composer.addPass(bloom);
         composer.addPass(new OutputPass());
       } catch (error) {
@@ -516,6 +560,10 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       | { kind: "orbit"; from: number; to: number; start: number; duration: number };
     let transition: Transition | null = null;
     let wantsTurning = !reduce && !isInside(viewRef.current);
+    let dirtyFrames = 4;
+    const markDirty = (count = 3) => {
+      dirtyFrames = Math.max(dirtyFrames, count);
+    };
 
     // Two lighting moods matching the Blender setups: the blue-hour wedding (default) and a clear afternoon,
     // where the sun and sky carry the scene and the lamps, uplights and emitters drop to a faint glow.
@@ -540,14 +588,18 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       renderer.toneMappingExposure = on ? 1.0 : 1.12;
       scene.environmentIntensity = on ? 0.95 : 0.72;
       if (bloom) {
-        bloom.strength = on ? 0.16 : mobile ? 0.45 : 0.55;
+        bloom.strength = on ? 0.14 : mobile ? 0.38 : 0.44;
         bloom.threshold = on ? 0.98 : 0.92;
       }
-      const previous = environment;
-      environment = pmrem.fromScene(site.environmentScene, 0.02);
-      scene.environment = environment.texture;
-      previous.dispose();
+      if (on) {
+        if (!dayEnv) dayEnv = pmrem.fromScene(site.environmentScene, 0.02);
+        scene.environment = dayEnv.texture;
+      } else {
+        scene.environment = duskEnv.texture;
+      }
+      mirrorDirty = true;
       renderer.shadowMap.needsUpdate = true;
+      markDirty(4);
     };
     let spin = 0;
 
@@ -572,6 +624,9 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       applyLimits(next);
       camera.fov = isInside(next) ? (camera.aspect < 0.82 ? 62 : 52) : camera.aspect < 0.82 ? 44 : 36;
       camera.updateProjectionMatrix();
+      site.invalidateWater();
+      mirrorDirty = true;
+      markDirty(4);
       if (immediate || reduce || !loaded) {
         transition = null;
         snap(next);
@@ -657,7 +712,6 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       if (wantsTurning) setTurningState(false);
       lastInteraction.current = performance.now();
       resumeArmed.current = !userPaused.current && !reduce;
-      setHint(false);
     };
     const onEnd = () => {
       lastInteraction.current = performance.now();
@@ -697,6 +751,9 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     };
     const onContextRestored = () => {
       contextLost = false;
+      site.invalidateWater();
+      mirrorDirty = true;
+      markDirty(4);
       renderer.shadowMap.needsUpdate = true;
       onRestoreRef.current();
     };
@@ -712,6 +769,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       camera.aspect = width / height;
       if (!transition) setView(viewRef.current, true);
       else camera.updateProjectionMatrix();
+      markDirty(3);
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
@@ -720,6 +778,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     let visible = true;
     const intersection = new IntersectionObserver((entries) => {
       visible = entries.some((entry) => entry.isIntersecting);
+      if (visible) markDirty(2);
     });
     intersection.observe(host);
 
@@ -769,6 +828,8 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
         const reveal = () => {
           if (disposed || failed) return;
           scene.add(gltf.scene);
+          site.invalidateWater();
+          mirrorDirty = true;
           renderer.shadowMap.needsUpdate = true;
           loaded = true;
           setView(viewRef.current, true);
@@ -837,6 +898,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     const hidden = TAGS.map(() => false);
     let frameCount = 0;
     const updateTags = () => {
+      if (!showTagsRef.current) return;
       const width = host.clientWidth;
       const height = host.clientHeight;
       const checkOcclusion = frameCount % 12 === 0;
@@ -903,6 +965,14 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     const timer = new THREE.Timer();
     timer.connect(document);
     let frame = 0;
+    let slowWindowSum = 0;
+    let slowWindowCount = 0;
+    let dprAdjusted = false;
+    let lastDrawTime = 0;
+    let lastCamPos = new THREE.Vector3(Infinity, Infinity, Infinity);
+    let lastCamQuat = new THREE.Quaternion();
+    controls.addEventListener("change", () => markDirty(4));
+
     const render = (timestamp?: number) => {
       if (disposed) return;
       frame = requestAnimationFrame(render);
@@ -913,13 +983,18 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
         // than waiting for a webglcontextrestored event that may never arrive.
         if (!renderer.getContext().isContextLost()) {
           contextLost = false;
+          site.invalidateWater();
+          mirrorDirty = true;
           renderer.shadowMap.needsUpdate = true;
+          markDirty(4);
           onRestoreRef.current();
         }
         return;
       }
-      if (!visible || document.hidden) return;
-      frameCount += 1;
+      // Allow the initial loaded frame to render & notify ready even while offscreen
+      // on the homepage so scrolling down reveals the live 3D pavilion immediately.
+      const needsInitialReveal = loaded && !readyNotified;
+      if ((!visible || document.hidden) && !needsInitialReveal) return;
       const now = performance.now();
 
       stepTransition(now);
@@ -944,6 +1019,38 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       controls.autoRotateSpeed = -0.7 * spin;
       if (transition) camera.lookAt(controls.target);
       else controls.update(delta);
+
+      const camMoved =
+        camera.position.distanceToSquared(lastCamPos) > 1e-6 ||
+        1 - Math.abs(camera.quaternion.dot(lastCamQuat)) > 1e-6;
+      const isAnimating = Boolean(transition) || controls.autoRotate || camMoved || needsInitialReveal || dirtyFrames > 0;
+      // When completely stationary, pace subtle water-ripple redraws to ~12 fps so the rest of the page stays silky-smooth.
+      if (!isAnimating && now - lastDrawTime < 85) return;
+      if (dirtyFrames > 0) dirtyFrames -= 1;
+      lastCamPos.copy(camera.position);
+      lastCamQuat.copy(camera.quaternion);
+      lastDrawTime = now;
+      frameCount += 1;
+
+      // Adaptive DPR: if sustained active frame intervals exceed 22 ms on a high-DPR display, step DPR down to 1.0.
+      if (isAnimating && loaded && !dprAdjusted && renderer.getPixelRatio() > 1.05 && delta > 0 && delta < 0.095) {
+        slowWindowSum += delta * 1000;
+        slowWindowCount += 1;
+        if (slowWindowCount >= 24) {
+          if (slowWindowSum / slowWindowCount > 22) {
+            renderer.setPixelRatio(1);
+            const width = host.clientWidth || 1;
+            const height = host.clientHeight || 1;
+            renderer.setSize(width, height, false);
+            composer?.setPixelRatio(1);
+            composer?.setSize(width, height);
+            dprAdjusted = true;
+          }
+          slowWindowSum = 0;
+          slowWindowCount = 0;
+        }
+      }
+
       const eye = camera.position;
       floorMirror.visible = quality.mirror && loaded && Math.abs(eye.x) < 6.2 && eye.z > -14.6 && eye.z < 9.6 && eye.y < 6.5;
       site.update(reduce ? 0 : timer.getElapsed(), camera);
@@ -995,7 +1102,8 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       scene.traverse((node) => {
         if (node instanceof THREE.InstancedMesh) node.dispose();
       });
-      environment.dispose();
+      duskEnv.dispose();
+      dayEnv?.dispose();
       floorMirror.dispose();
       pmrem.dispose();
       draco.dispose();
@@ -1020,7 +1128,6 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
   const toggleTurn = () => {
     userPaused.current = turning;
     resumeArmed.current = false;
-    setHint(false);
     setTurningState(!turning);
   };
   const onDialKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -1072,11 +1179,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
           </div>
         ))}
       </div>
-      <div className={"pv3-hint" + (ready && hint ? " is-on" : "")} aria-hidden="true">
-        <Rotate3d />
-        <span>Drag to rotate</span>
-      </div>
-      <div className="pv3-dock" role="group" aria-label="Rotate the pavilion">
+      <div className={`pv3-dock${ready ? " is-ready" : ""}`} role="group" aria-label="Rotate the pavilion">
         <button type="button" className="pv3-step" aria-label="Rotate left" title="Rotate left" onClick={() => step(-1)}>
           <RotateCcw />
         </button>
@@ -1127,6 +1230,16 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
           }}
         >
           {daylight ? <MoonStar /> : <Sun />}
+        </button>
+        <button
+          type="button"
+          className="pv3-labels"
+          aria-pressed={showTags}
+          aria-label={showTags ? "Hide architectural labels" : "Show architectural labels"}
+          title={showTags ? "Hide labels" : "Architectural labels"}
+          onClick={() => setShowTags((v) => !v)}
+        >
+          <MapPin />
         </button>
         <button
           type="button"

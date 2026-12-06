@@ -58,16 +58,21 @@ export function LandingPage() {
 
         <section id="pavilion" className="atelier-home" aria-labelledby="pavilion-title">
           <div className="page-shell atelier-home__intro">
-            <p className="eyebrow">Round 09 · The Glass Pavilion</p>
-            <h2 id="pavilion-title">Walk the pavilion <em>in three dimensions.</em></h2>
-            <p>
-              The latest architectural model: a glazed gable, a bronze-roofed nave and 140 seats on the
-              lakeside plinth. Move through four guided viewpoints, or drag the building yourself.
-            </p>
-            <p className="atelier-home__fallback">
-              Where the browser cannot run WebGL2, the same viewpoints are shown as Blender renders of the
-              same model.
-            </p>
+            <div className="atelier-home__head">
+              <div>
+                <p className="eyebrow">The Glass Pavilion · Architectural Study</p>
+                <h2 id="pavilion-title">Walk the pavilion <em>in three dimensions.</em></h2>
+              </div>
+              <div className="atelier-home__copy">
+                <p>
+                  A glazed gable, a bronze-roofed nave, and 140 seats overlooking Table Rock Lake.
+                  Move through four guided viewpoints, or orbit the pavilion yourself.
+                </p>
+                <Link className="text-link text-link--light" to="/model">
+                  Open the full model room <ArrowIcon />
+                </Link>
+              </div>
+            </div>
           </div>
           <PavilionExhibit />
         </section>

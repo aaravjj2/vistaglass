@@ -31,16 +31,23 @@ export function ModelPage() {
       <main id="main" className="subpage model-page">
         <div className="model-hero page-shell">
         <section className="model-intro" aria-labelledby="model-title">
-          <p className="eyebrow">The model room</p>
-          <h1 id="model-title">
-            The whole estate
-            <br />
-            <em>begins here.</em>
-          </h1>
-          <p className="model-lede">
-            Start at the terrace, look along the bronze ridge, then follow the aisle to the far
-            gable. Choose a viewpoint or turn the pavilion yourself.
-          </p>
+          <div className="model-intro__head">
+            <p className="eyebrow">The model room</p>
+            <h1 id="model-title">
+              The whole estate
+              <br />
+              <em>begins here.</em>
+            </h1>
+          </div>
+          <div className="model-intro__aside">
+            <p className="model-lede">
+              Start at the lakeside terrace, trace the bronze ridge, then step down the candlelit
+              aisle toward the altar gable. Choose a viewpoint or orbit the pavilion freely.
+            </p>
+            <Link className="text-link" to="/proposal">
+              Open the proposal studio <ArrowIcon />
+            </Link>
+          </div>
         </section>
 
         <section className="model-room" aria-labelledby="model-stage-title">
@@ -49,7 +56,7 @@ export function ModelPage() {
           </h2>
           <PavilionExhibit />
           <div className="model-caption">
-            <span>The Glass Pavilion · Architectural model</span>
+            <span>The Glass Pavilion · Architectural study</span>
             <span>Table Rock Lake, Missouri</span>
           </div>
         </section>

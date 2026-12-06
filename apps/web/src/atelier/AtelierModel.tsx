@@ -306,11 +306,11 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
   const onFailureRef = useRef(onFailure);
   const onRestoreRef = useRef(onRestore);
   const reducedMotion = useRef(typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  /** Idle turn is opt-in so the page stays quiet and responsive until the visitor enables it. */
-  const userPaused = useRef(true);
+  /** Turning paused with the Pause button stays paused; a drag only pauses it until the visitor is idle. */
+  const userPaused = useRef(false);
   const lastInteraction = useRef(0);
   const resumeArmed = useRef(false);
-  const [turning, setTurningState] = useState(false);
+  const [turning, setTurningState] = useState(!reducedMotion.current && !isInside(view));
   const [daylight, setDaylightState] = useState(false);
   const [showTags, setShowTags] = useState(false);
   const showTagsRef = useRef(false);
@@ -559,7 +559,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       | { kind: "path"; curve: THREE.CatmullRomCurve3; focus: THREE.Vector3; fromDir: THREE.Vector3; toDir: THREE.Vector3; fromLen: number; toLen: number; start: number; duration: number }
       | { kind: "orbit"; from: number; to: number; start: number; duration: number };
     let transition: Transition | null = null;
-    let wantsTurning = false;
+    let wantsTurning = !reduce && !isInside(viewRef.current);
     let dirtyFrames = 4;
     const markDirty = (count = 3) => {
       dirtyFrames = Math.max(dirtyFrames, count);

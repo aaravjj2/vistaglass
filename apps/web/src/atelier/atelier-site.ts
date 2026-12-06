@@ -870,9 +870,9 @@ export function buildSite(tracker: Tracker, options: SiteOptions): Site {
       if (!waterDirty) {
         if (!moved) return;
         if (options.lightweight) return;
-        // Skip interior lake reflection re-captures and throttle exterior motion updates to every 2nd frame.
+        // Skip interior lake reflection re-captures and throttle exterior motion updates to every 3rd frame.
         const insideHall = Math.abs(curWaterPos.x) < 5.7 && curWaterPos.z > -9.2 && curWaterPos.z < 9.2 && curWaterPos.y < 6.2;
-        if (insideHall || waterTick % 2 !== 0) return;
+        if (insideHall || waterTick % 3 !== 0) return;
       }
 
       waterDirty = false;

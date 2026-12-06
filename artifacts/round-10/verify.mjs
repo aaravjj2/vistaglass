@@ -11,10 +11,9 @@ const browser = await chromium.launch({
   headless: true,
   args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"],
 });
-const context = await browser.newContext({
-  viewport: { width: 1440, height: 980 },
-  recordVideo: { dir: `${OUT}/video`, size: { width: 1280, height: 800 } },
-});
+// Stills only: the tour recording is produced by record.mjs so this script leaves
+// no large video files behind in the workspace.
+const context = await browser.newContext({ viewport: { width: 1440, height: 980 } });
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));

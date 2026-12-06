@@ -39,6 +39,11 @@ export interface Capability {
 }
 
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|mesa offscreen/i;
+const INTEGRATED_GPU = /intel|uhd|iris|hd graphics|radeon\(tm\) graphics/i;
+
+export function isIntegratedGpu(renderer: string): boolean {
+  return INTEGRATED_GPU.test(renderer);
+}
 
 /** Probe a throwaway canvas, then release its context so it cannot starve the stage. */
 export function probeWebGL2(): Capability {

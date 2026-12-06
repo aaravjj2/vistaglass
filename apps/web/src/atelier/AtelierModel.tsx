@@ -27,6 +27,7 @@ export interface ModelStats {
 interface AtelierModelProps {
   view: View;
   tier: Exclude<QualityTier, 3>;
+  integrated?: boolean;
   onReady: (stats: ModelStats) => void;
   onFailure: (failure: Failure) => void;
   onRestore: () => void;
@@ -295,7 +296,7 @@ function tuneMaterial(material: THREE.Material, tracker: Tracker): THREE.Materia
   return material;
 }
 
-export default function AtelierModel({ view, tier, onReady, onFailure, onRestore, onDaylightChange }: AtelierModelProps) {
+export default function AtelierModel({ view, tier, integrated = false, onReady, onFailure, onRestore, onDaylightChange }: AtelierModelProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const dialRef = useRef<SVGGElement>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
@@ -357,7 +358,15 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     const host = hostRef.current;
     if (!host) return;
 
-    const quality = QUALITY[tier === 2 ? 2 : 1];
+    const baseQuality = QUALITY[tier === 2 ? 2 : 1];
+    const quality = integrated && tier === 1
+      ? {
+          ...baseQuality,
+          pixelRatio: 1,
+          bloom: false,
+          antialias: true,
+        }
+      : baseQuality;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: quality.antialias, powerPreference: "high-performance" });
@@ -560,7 +569,12 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       | { kind: "orbit"; from: number; to: number; start: number; duration: number };
     let transition: Transition | null = null;
     let wantsTurning = !reduce && !isInside(viewRef.current);
+    let pointerDown = false;
+    let fastUntil = 0;
     let dirtyFrames = 4;
+    const boostMotion = (ms = 900) => {
+      fastUntil = Math.max(fastUntil, performance.now() + ms);
+    };
     const markDirty = (count = 3) => {
       dirtyFrames = Math.max(dirtyFrames, count);
     };
@@ -619,6 +633,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     };
 
     const setView = (next: View, immediate = false) => {
+      boostMotion(1200);
       const previous = currentView;
       currentView = next;
       applyLimits(next);
@@ -684,6 +699,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       camera.lookAt(controls.target);
     };
     const rotate = (radians: number, animate: boolean) => {
+      boostMotion(950);
       offset.copy(camera.position).sub(controls.target);
       const theta = new THREE.Spherical().setFromVector3(offset).theta;
       if (!animate || reduce) {
@@ -701,27 +717,53 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       rotate,
       setTurning: (on) => {
         wantsTurning = on;
+        if (!on) {
+          spin = 0;
+          controls.autoRotate = false;
+        }
       },
       setDaylight,
     };
 
     const onStart = () => {
+      boostMotion(1200);
       if (transition?.kind !== "path") transition = null;
       // A grab stops the idle turn at once so it never fights the visitor's hand.
+      wantsTurning = false;
       spin = 0;
-      if (wantsTurning) setTurningState(false);
+      controls.autoRotate = false;
+      setTurningState(false);
       lastInteraction.current = performance.now();
       resumeArmed.current = !userPaused.current && !reduce;
     };
     const onEnd = () => {
+      boostMotion(900);
+      site.invalidateWater();
       lastInteraction.current = performance.now();
     };
     controls.addEventListener("start", onStart);
     controls.addEventListener("end", onEnd);
 
-    const grab = () => host.classList.add("is-grabbing");
-    const release = () => host.classList.remove("is-grabbing");
+    const grab = () => {
+      pointerDown = true;
+      boostMotion(1200);
+      wantsTurning = false;
+      spin = 0;
+      controls.autoRotate = false;
+      setTurningState(false);
+      host.classList.add("is-grabbing");
+    };
+    const release = () => {
+      if (pointerDown) {
+        pointerDown = false;
+        boostMotion(900);
+        site.invalidateWater();
+      }
+      host.classList.remove("is-grabbing");
+    };
+    const onWheel = () => boostMotion(900);
     canvas.addEventListener("pointerdown", grab);
+    canvas.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
 
@@ -997,6 +1039,14 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       if ((!visible || document.hidden) && !needsInitialReveal) return;
       const now = performance.now();
 
+      const inFastMode = Boolean(transition) || pointerDown || now < fastUntil || needsInitialReveal || dirtyFrames > 0;
+      if (!inFastMode) {
+        // Passive exterior turntable runs smoothly at ~30 fps; completely stationary views pace water ripples at ~12 fps.
+        const passiveInterval = wantsTurning && loaded && !isInside(currentView) ? 32 : 84;
+        if (lastDrawTime > 0 && now - lastDrawTime < passiveInterval) return;
+      }
+      const stepDelta = lastDrawTime > 0 ? Math.min(Math.max((now - lastDrawTime) / 1000, delta), 0.1) : delta;
+
       stepTransition(now);
       if (
         !wantsTurning &&
@@ -1014,18 +1064,16 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       }
       // The idle turn eases in and out rather than starting or stopping at full speed.
       const spinTarget = wantsTurning && !transition && loaded && !isInside(currentView) ? 1 : 0;
-      spin += (spinTarget - spin) * (1 - Math.exp(-delta * 1.4));
+      spin += (spinTarget - spin) * (1 - Math.exp(-stepDelta * 1.4));
       controls.autoRotate = spin > 0.003;
       controls.autoRotateSpeed = -0.7 * spin;
       if (transition) camera.lookAt(controls.target);
-      else controls.update(delta);
+      else controls.update(stepDelta);
 
       const camMoved =
         camera.position.distanceToSquared(lastCamPos) > 1e-6 ||
         1 - Math.abs(camera.quaternion.dot(lastCamQuat)) > 1e-6;
       const isAnimating = Boolean(transition) || controls.autoRotate || camMoved || needsInitialReveal || dirtyFrames > 0;
-      // When completely stationary, pace subtle water-ripple redraws to ~12 fps so the rest of the page stays silky-smooth.
-      if (!isAnimating && now - lastDrawTime < 85) return;
       if (dirtyFrames > 0) dirtyFrames -= 1;
       lastCamPos.copy(camera.position);
       lastCamQuat.copy(camera.quaternion);
@@ -1089,6 +1137,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       controls.removeEventListener("start", onStart);
       controls.removeEventListener("end", onEnd);
       canvas.removeEventListener("pointerdown", grab);
+      canvas.removeEventListener("wheel", onWheel);
       window.removeEventListener("pointerup", release);
       window.removeEventListener("pointercancel", release);
       host.removeEventListener("keydown", onKeyDown);

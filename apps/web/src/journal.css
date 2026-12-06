@@ -48,7 +48,7 @@
 .site-footer { background: #26342a; color: var(--paper); }
 
 .journal-home { background: var(--paper); }
-.journal-cover { padding-top: 24px; }
+.journal-cover { padding-top: clamp(32px, 5vw, 64px); padding-bottom: clamp(28px, 4vw, 48px); border-bottom: 1px solid var(--journal-rule); }
 .journal-cover__index,
 .journal-cover__plate figcaption,
 .journal-journey figcaption,
@@ -72,10 +72,11 @@
   padding-block: clamp(24px, 4vw, 56px) 16px;
 }
 .journal-cover__copy { position: relative; padding-bottom: 24px; }
-.journal-cover h1 {
-  font: 400 clamp(60px, 7.7vw, 128px)/.86 var(--serif);
-  letter-spacing: -.027em;
-  margin-bottom: 26px;
+.journal-cover h1,
+.journal-cover h2 {
+  font: 400 clamp(44px, 5vw, 82px)/.9 var(--serif);
+  letter-spacing: -.025em;
+  margin-bottom: 22px;
 }
 .journal-home h2 {
   font: 400 clamp(52px, 6.2vw, 108px)/.92 var(--serif);

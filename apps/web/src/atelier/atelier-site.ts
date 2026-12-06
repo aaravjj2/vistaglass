@@ -345,7 +345,7 @@ function trees(tracker: Tracker) {
     { x: -13, z: -31, s: 1.0, kind: 1 },
     { x: 12, z: -40, s: 1.1, kind: 0 },
   ];
-  for (let attempt = 0; attempt < 2200 && spots.length < 115; attempt += 1) {
+  for (let attempt = 0; attempt < 2200 && spots.length < 76; attempt += 1) {
     const x = (next() - 0.5) * 250;
     const z = -150 + next() * 205;
     if (lakeField(x, z) > -3.5) continue;
@@ -774,7 +774,7 @@ function farTreeline(tracker: Tracker) {
   const colors: THREE.Color[] = [];
   const palette = ["#17252a", "#1a2a2c", "#142026", "#1d2e2e"].map((hex) => new THREE.Color(hex));
   const q = new THREE.Quaternion();
-  for (let i = 0; i < 420; i += 1) {
+  for (let i = 0; i < 200; i += 1) {
     const a = next() * Math.PI * 2;
     const r = 231 + next() * 22;
     const x = Math.cos(a) * r;
@@ -838,7 +838,7 @@ export function buildSite(tracker: Tracker, options: SiteOptions): Site {
   try {
     const normals = waterNormals(tracker);
     const waterGeometry = track(tracker, new THREE.PlaneGeometry(1200, 1200));
-    const waterRes = options.lightweight ? 256 : options.mobile ? 384 : 512;
+    const waterRes = options.lightweight ? 256 : 384;
     water = new Water(waterGeometry, {
       textureWidth: waterRes,
       textureHeight: waterRes,
@@ -870,9 +870,9 @@ export function buildSite(tracker: Tracker, options: SiteOptions): Site {
       if (!waterDirty) {
         if (!moved) return;
         if (options.lightweight) return;
-        // Skip interior lake reflection re-captures and throttle exterior motion updates to every 3rd frame.
+        // Skip interior lake reflection re-captures and throttle exterior motion updates to every 4th drawn frame.
         const insideHall = Math.abs(curWaterPos.x) < 5.7 && curWaterPos.z > -9.2 && curWaterPos.z < 9.2 && curWaterPos.y < 6.2;
-        if (insideHall || waterTick % 3 !== 0) return;
+        if (insideHall || waterTick % 4 !== 0) return;
       }
 
       waterDirty = false;

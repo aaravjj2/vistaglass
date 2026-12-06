@@ -1,7 +1,7 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ErrorInfo, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { Alert, ArrowUpRight, Box, Film, Maximize2, Minimize2, MoonStar, RotateCcw, RotateCw, Sparkle, Sun, X } from "./icons.js";
-import { FAILURE_TEXT, chooseTier, probeWebGL2, tierOverride } from "./webgl.js";
+import { FAILURE_TEXT, chooseTier, isIntegratedGpu, probeWebGL2, tierOverride } from "./webgl.js";
 import type { Capability, Failure, QualityTier } from "./webgl.js";
 import type { ModelStats } from "./AtelierModel.js";
 import "./pavilion.css";
@@ -105,6 +105,7 @@ export function PavilionExhibit() {
     [],
   );
   const choice = useMemo(() => chooseTier(capability, override), [capability, override]);
+  const integrated = useMemo(() => isIntegratedGpu(capability.renderer), [capability.renderer]);
 
   const [tier, setTier] = useState<QualityTier>(choice.tier);
   const [index, setIndex] = useState(0);
@@ -286,7 +287,8 @@ export function PavilionExhibit() {
             alt={plate ? "Weekend lodging concept at the estate." : PLATE_ALT[stop.id]}
             width={1600}
             height={1067}
-            loading="lazy"
+            loading="eager"
+            fetchPriority="high"
             decoding="async"
             draggable={false}
           />
@@ -315,6 +317,7 @@ export function PavilionExhibit() {
                 <Model
                   view={stop.id}
                   tier={tier === 2 ? 2 : 1}
+                  integrated={integrated}
                   onReady={onReady}
                   onFailure={onFailure}
                   onRestore={onRestore}

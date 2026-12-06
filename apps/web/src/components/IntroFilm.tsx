@@ -9,10 +9,10 @@ export function IntroFilm({ onDone }: IntroFilmProps) {
 }
 
 /**
- * Whether the film should play on this visit: home page, no deep link, motion
- * allowed, and not already seen in this session. `?intro=1` forces it back on
- * (used by the end-to-end tests, still subject to reduced motion), `?nointro`
- * turns it off.
+ * Whether the film overlay inside the Glasshouse Journal plate should play automatically
+ * on page load. By default the homepage leads directly with the live 3D Glass Pavilion;
+ * the film still auto-plays when `?intro=1` is passed (unless reduced motion is enabled)
+ * or whenever a visitor clicks "Play estate film".
  */
 export function shouldPlayIntro(): boolean {
   if (typeof window === "undefined") return false;
@@ -22,16 +22,7 @@ export function shouldPlayIntro(): boolean {
   if (params.has("nointro")) return false;
   // reduced motion wins over the test override: nobody gets a film they asked not to see
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  if (params.has("intro")) return true;
-  if (window.matchMedia("(max-width: 600px)").matches) return false;
-  if (navigator.webdriver) return false;
-
-  try {
-    if (window.sessionStorage.getItem(ARRIVAL_SEEN_KEY)) return false;
-  } catch {
-    /* private mode: the film simply plays again on a new tab */
-  }
-  return true;
+  return params.has("intro");
 }
 
 export function motionAllowed(): boolean {

@@ -62,21 +62,8 @@ ENV/
 *.blend~
 blender-temp-*
 *.crash.txt
-artifacts/**/frames/
-artifacts/**/render-temp/
-artifacts/**/appdata/
-artifacts/cinematic/test*/
-artifacts/cinematic/skyprobe/
-artifacts/cinematic/timing/
-artifacts/cinematic/maquette-test/
-
-# ---------- superseded round-03 diagnostics (kept on disk, not shipped) ----------
-artifacts/blender-recovery/diag*.py
-artifacts/blender-recovery/diag*.png
-artifacts/blender-recovery/api_probe.py
-artifacts/blender-recovery/build_estate.py
-artifacts/blender-recovery/vistaglass-estate.blend
-artifacts/blender-recovery/stills/
+# ---------- verification & render artifacts ----------
+artifacts/
 
 # ---------- playwright ----------
 test-results/
@@ -111,17 +98,5 @@ pnpm-debug.log*
 *.rej
 
 # ---------- misc ----------
-artifacts/*.zip
-artifacts/round-05/after/interactions/
-artifacts/round-05/studies/pass-one/*
-!artifacts/round-05/studies/pass-one/desktop-home.jpg
-!artifacts/round-05/studies/pass-one/mobile-home.jpg
-artifacts/round-05/studies/pass-two/*
-!artifacts/round-05/studies/pass-two/desktop-model.jpg
-!artifacts/round-05/studies/pass-two/mobile-proposal.jpg
 *.local.cjs
 *.local
-
-# round-10 & round-11 verification recordings are generated on demand
-artifacts/round-10/video/
-artifacts/round-11/video/

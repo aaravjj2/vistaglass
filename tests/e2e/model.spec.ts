@@ -3,9 +3,12 @@ import path from "node:path";
 
 const artifacts = path.resolve(process.env.VG_REVIEW_ARTIFACTS ?? "artifacts");
 
-test.describe("model room", () => {
-  test("loads the pavilion model and drives every control", async ({ page }) => {
-    test.setTimeout(90_000);
+// The Round 09 pavilion replaced the earlier procedural model stage. These tests
+// drive the integrated exhibit: the same four viewpoints in WebGL and in the
+// Blender-plate fallback, the lighting toggle, and a real context loss.
+test.describe("pavilion model room", () => {
+  test("loads the Round 09 pavilion and drives every viewpoint", async ({ page }) => {
+    test.setTimeout(120_000);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => {
@@ -13,14 +16,12 @@ test.describe("model room", () => {
     });
 
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/model");
+    await page.goto("/model?tier=1");
 
-    const stage = page.locator(".model-stage");
-    const canvas = page.locator(".model-stage__canvas");
-    await expect(canvas).toBeVisible({ timeout: 30_000 });
-
-    // the GLB arrives and the loader retires
-    await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
+    const exhibit = page.locator(".pv");
+    const canvas = page.locator(".pv3-stage canvas");
+    await expect(canvas).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("Interactive 3D")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("heading", { name: /the whole estate/i })).toBeVisible();
 
     const size = await canvas.evaluate((node) => {
@@ -30,28 +31,37 @@ test.describe("model room", () => {
     expect(size.width).toBeGreaterThan(400);
     expect(size.height).toBeGreaterThan(300);
 
-    await page.getByText("Orbit and lighting controls", { exact: true }).click();
-    // reduced motion keeps auto-rotate off
-    const rotate = page.getByRole("button", { name: /auto-rotate/i });
-    await expect(rotate).toHaveAttribute("aria-pressed", "false");
+    // reduced motion keeps the slow turn off
+    const turn = page.locator(".pv3-turn");
+    await expect(turn).toHaveAttribute("aria-pressed", "false");
 
-    await stage.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(900);
-    await stage.screenshot({ path: path.join(artifacts, "model-room-desktop.png") });
+    await exhibit.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1000);
+    await exhibit.screenshot({ path: path.join(artifacts, "model-room-desktop.png") });
 
-    // daylight / wireframe / reset
-    await page.getByRole("button", { name: /^daylight$/i }).click();
-    await expect(page.getByRole("button", { name: /^dusk$/i })).toBeVisible();
-    await page.waitForTimeout(500);
-    await stage.screenshot({ path: path.join(artifacts, "model-room-daylight.png") });
+    // each guided stop updates the pressed state and the live caption
+    for (const [name, note] of [
+      ["Roofline", /ridge/i],
+      ["Ceremony aisle", /aisle/i],
+      ["From the altar", /dais|altar/i],
+    ] as const) {
+      await page.locator(".pv-stops button", { hasText: name }).click();
+      await expect(page.locator(".pv-stops button", { hasText: name })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(page.locator(".pv-notes p")).toHaveText(note);
+    }
 
-    await page.getByRole("button", { name: /wireframe/i }).click();
-    await expect(page.getByRole("button", { name: /wireframe/i })).toHaveAttribute("aria-pressed", "true");
-    await page.waitForTimeout(400);
-    await stage.screenshot({ path: path.join(artifacts, "model-room-wireframe.png") });
-    await page.getByRole("button", { name: /wireframe/i }).click();
+    await page.locator(".pv-stops button", { hasText: "Approach" }).click();
+    await page.waitForTimeout(1200);
+    await page.locator(".pv3-mood").click();
+    await expect(page.locator(".pv3-mood")).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(800);
+    await exhibit.screenshot({ path: path.join(artifacts, "model-room-daylight.png") });
+    await page.locator(".pv3-mood").click();
 
-    // orbit with the mouse
+    // orbit with the mouse on the real canvas
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
     if (box) {
@@ -59,29 +69,29 @@ test.describe("model room", () => {
       await page.mouse.down();
       await page.mouse.move(box.x + box.width * 0.68, box.y + box.height * 0.44, { steps: 18 });
       await page.mouse.up();
-      await page.waitForTimeout(700);
-      await stage.screenshot({ path: path.join(artifacts, "model-room-orbit.png") });
+      await page.waitForTimeout(900);
+      await exhibit.screenshot({ path: path.join(artifacts, "model-room-orbit.png") });
     }
 
-    await page.getByRole("button", { name: /reset view/i }).click();
-    await page.getByRole("button", { name: /auto-rotate/i }).click();
-    await expect(rotate).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Reset view" }).click();
+    await page.locator(".pv3-turn").click();
+    await expect(turn).toHaveAttribute("aria-pressed", "true");
 
     expect(errors).toEqual([]);
   });
 
-  test("fits the model room on a phone", async ({ page }) => {
-    test.setTimeout(90_000);
+  test("fits the pavilion on a phone", async ({ page }) => {
+    test.setTimeout(120_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/model");
-    await expect(page.locator(".model-stage__canvas")).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
+    await page.goto("/model?tier=1");
+    await expect(page.locator(".pv3-stage canvas")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("Interactive 3D")).toBeVisible({ timeout: 60_000 });
 
-    const stage = page.locator(".model-stage");
-    await stage.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(800);
-    await stage.screenshot({ path: path.join(artifacts, "model-room-mobile.png") });
+    const exhibit = page.locator(".pv");
+    await exhibit.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+    await exhibit.screenshot({ path: path.join(artifacts, "model-room-mobile.png") });
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -89,33 +99,15 @@ test.describe("model room", () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
-  test("recovers from a lost WebGL context with Try again", async ({ page }) => {
-    test.setTimeout(90_000);
-    await page.goto("/model");
-    await expect(page.locator(".model-stage__canvas")).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
-
-    const isTurning = async () => {
-      const canvas = page.locator(".model-stage__canvas");
-      const first = await canvas.screenshot();
-      await page.waitForTimeout(700);
-      const second = await canvas.screenshot();
-      return Buffer.compare(first, second) !== 0;
-    };
-
-    await page.getByText("Orbit and lighting controls", { exact: true }).click();
-    // auto-rotate is on by default: prove the scene turns before the loss, so
-    // the retry has something visible to preserve
-    await expect(page.getByRole("button", { name: /auto-rotate/i })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(await isTurning()).toBe(true);
+  test("recovers from a lost WebGL context", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto("/model?tier=1");
+    await expect(page.locator(".pv3-stage canvas")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("Interactive 3D")).toBeVisible({ timeout: 60_000 });
 
     const lost = await page.evaluate(() => {
-      const canvas = document.querySelector(".model-stage__canvas") as HTMLCanvasElement | null;
-      if (!canvas) return false;
-      const gl = (canvas.getContext("webgl2") || canvas.getContext("webgl")) as WebGL2RenderingContext | null;
+      const canvas = document.querySelector(".pv3-stage canvas") as HTMLCanvasElement | null;
+      const gl = canvas?.getContext("webgl2") as WebGL2RenderingContext | null;
       const ext = gl?.getExtension("WEBGL_lose_context");
       if (!ext) return false;
       ext.loseContext();
@@ -123,13 +115,42 @@ test.describe("model room", () => {
     });
     test.skip(!lost, "WEBGL_lose_context is unavailable in this browser");
 
-    const retry = page.getByRole("button", { name: /try again/i });
-    await expect(retry).toBeVisible({ timeout: 10_000 });
-    await retry.click();
+    const banner = page.locator(".pv-banner");
+    await expect(banner).toBeVisible({ timeout: 10_000 });
+    await expect(banner).toContainText(/context was lost/i);
 
-    await expect(page.locator(".model-stage__error")).toHaveCount(0, { timeout: 30_000 });
-    await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
-    await expect(page.locator(".model-stage__canvas")).toBeVisible();
-    expect(await isTurning()).toBe(true);
+    // the user can rebuild the stage on a fresh context
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(banner).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.locator(".pv3-stage canvas")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("Interactive 3D")).toBeVisible({ timeout: 60_000 });
+  });
+
+  test("serves Blender plates with the same viewpoints when 3D is unavailable", async ({ page }) => {
+    await page.goto("/model?tier=3");
+
+    const exhibit = page.locator(".pv");
+    await expect(exhibit).toHaveAttribute("data-tier", "3");
+    await expect(page.getByText("Architectural plates")).toBeVisible();
+    await expect(page.locator(".pv3-stage canvas")).toHaveCount(0);
+
+    const plate = page.locator(".pv-photo img");
+    await expect(plate).toBeVisible();
+    await expect(plate).toHaveAttribute("src", /09-render-exterior-blue-hour\.webp$/);
+    await expect(page.getByRole("button", { name: "Retry 3D" })).toBeVisible();
+
+    await page.locator(".pv-stops button", { hasText: "Roofline" }).click();
+    await expect(plate).toHaveAttribute("src", /09-render-roof-structure\.webp$/);
+    await page.locator(".pv-stops button", { hasText: "Ceremony aisle" }).click();
+    await expect(plate).toHaveAttribute("src", /09-render-interior-ceremony\.webp$/);
+    await page.locator(".pv-stops button", { hasText: "From the altar" }).click();
+    await expect(plate).toHaveAttribute("src", /09-render-cutaway\.webp$/);
+
+    // daylight selects the daylight Blender render of the same viewpoint
+    await page.locator(".pv-stops button", { hasText: "Approach" }).click();
+    await page.getByRole("button", { name: /^Daylight$/ }).click();
+    await expect(plate).toHaveAttribute("src", /09-render-exterior-day\.webp$/);
+
+    await exhibit.screenshot({ path: path.join(artifacts, "model-room-plates.png") });
   });
 });

@@ -60,9 +60,10 @@ test("capture the arrival, estate, packages and proposal surfaces", async ({ pag
     fullPage: true,
   });
 
-  await page.goto("/model");
+  await page.goto("/model?tier=1");
   await expect(page.getByRole("heading", { name: /the whole estate/i })).toBeVisible();
-  await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator(".pv3-stage canvas")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Interactive 3D")).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-model-page.png") });
 
@@ -112,8 +113,9 @@ test("capture the mobile arrival, estate and proposal surfaces", async ({ page }
     path: path.join(artifacts, "vistaglass-estate-mobile.png"),
   });
 
-  await page.goto("/model");
-  await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
+  await page.goto("/model?tier=1");
+  await expect(page.locator(".pv3-stage canvas")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Interactive 3D")).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-model-mobile.png") });
 

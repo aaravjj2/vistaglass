@@ -300,16 +300,16 @@
   .journal-film video, .pk-band__media img { transition: none; }
 }
 
-/* The dark vitrine keeps the real-time study in the same register as the film. */
+/* Full-width architectural vitrine framing for the model room. */
 .model-page .model-hero {
-  grid-template-columns: minmax(0, .63fr) minmax(0, 1.4fr);
-  align-items: center;
-  padding-top: clamp(24px, 4vw, 64px);
-  padding-bottom: clamp(36px, 5vw, 76px);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  padding-top: clamp(16px, 2.2vw, 28px);
+  padding-bottom: clamp(32px, 4.5vw, 64px);
 }
 .model-page .model-intro h1 {
-  font-size: clamp(55px, 6.6vw, 104px);
-  line-height: .89;
+  font-size: clamp(38px, 4.4vw, 68px);
+  line-height: .92;
 }
 .model-view {
   min-height: 44px;
@@ -323,7 +323,7 @@
 .model-view[aria-pressed="true"] { color: #f7c5a3; border-bottom-color: #f7c5a3; }
 .model-view:hover:not(:disabled) { color: #f7c5a3; }
 @media (max-width: 920px) {
-  .model-page .model-hero { grid-template-columns: 1fr; }
+  .model-page .model-intro { grid-template-columns: 1fr; gap: 14px; }
 }
 
 .estate-study {

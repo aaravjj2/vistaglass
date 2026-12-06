@@ -1,8 +1,8 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ErrorInfo, ReactNode } from "react";
-import { Alert, ArrowUpRight, Box, Film, Maximize2, Minimize2, MoonStar, RotateCcw, Sparkle, Sun, X } from "./icons.js";
+import type { ErrorInfo, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { Alert, ArrowUpRight, Box, Film, Maximize2, Minimize2, MoonStar, RotateCcw, RotateCw, Sparkle, Sun, X } from "./icons.js";
 import { FAILURE_TEXT, chooseTier, probeWebGL2, tierOverride } from "./webgl.js";
-import type { Capability, Failure, FailureCode, QualityTier } from "./webgl.js";
+import type { Capability, Failure, QualityTier } from "./webgl.js";
 import type { ModelStats } from "./AtelierModel.js";
 import "./pavilion.css";
 
@@ -11,6 +11,9 @@ type View = "approach" | "roof" | "nave" | "altar";
 const Model = lazy(() => import("./AtelierModel.js"));
 
 const BASE = "/atelier-assets/";
+const TURNTABLE_FRAMES = 36;
+const turntableSrc = (index: number) =>
+  `${BASE}turntable/frame-${String(((index % TURNTABLE_FRAMES) + TURNTABLE_FRAMES) % TURNTABLE_FRAMES).padStart(2, "0")}.webp`;
 
 interface Stop {
   id: View;
@@ -19,6 +22,7 @@ interface Stop {
   label: string;
   note: string;
   live: string;
+  dayLive: string;
   plates: { dusk: string; day: string };
 }
 
@@ -30,6 +34,7 @@ const STOPS: readonly Stop[] = [
     label: "Exterior · Across the water",
     note: "The gable rises above the waterline. Bronze bays lead the eye from the shore to the illuminated entrance.",
     live: "Blue hour on the lake. Lit stone steps rise to the glazed gable, uplights wash the corner piers, and a timber jetty leaves the terrace.",
+    dayLive: "Clear afternoon on the lake. Limestone steps rise to the glazed gable, bronze bays frame the shoreline, and the timber jetty meets the water.",
     plates: { dusk: "09-render-exterior-blue-hour", day: "09-render-exterior-day" },
   },
   {
@@ -39,6 +44,7 @@ const STOPS: readonly Stop[] = [
     label: "Detail · The glazed roof",
     note: "Follow the ridge above the nave. Slender framing divides the glass into bays and keeps the ceremony space open to the sky.",
     live: "Follow the ridge above the nave. Slender champagne framing divides the glass into bays, with the plinth, terrace, planting and lake laid out below.",
+    dayLive: "Follow the ridge above the nave in afternoon light. Slender champagne framing divides the glazed roof into bays above the oak trusses.",
     plates: { dusk: "09-render-roof-structure", day: "09-render-roof-structure" },
   },
   {
@@ -48,6 +54,7 @@ const STOPS: readonly Stop[] = [
     label: "Interior · Along the nave",
     note: "From the entrance, two banks of seating open onto a single axis. The glazed end wall brings the landscape into the ceremony.",
     live: "Lanterns and white rose posies line a 1.2 m aisle between 140 seats. Three marble steps rise to an oak altar under a rose and ivy arch, with the lake beyond the glazed gable.",
+    dayLive: "Natural daylight floods the 1.2 m aisle between 140 seats, illuminating the marble floor, oak pews, and the lake beyond the glazed gable.",
     plates: { dusk: "09-render-interior-ceremony", day: "09-render-interior-ceremony" },
   },
   {
@@ -57,6 +64,7 @@ const STOPS: readonly Stop[] = [
     label: "Interior · Inspection view",
     note: "Stand at the altar and look back: two banks of seating, the aisle and the timber roof structure overhead.",
     live: "From the dais: 140 cream-upholstered oak seats in two banks, crystal chandeliers, and glulam oak trusses with bronze plates rising to a glazed ridge. Drag to look around.",
+    dayLive: "From the dais in daylight: 140 cream-upholstered oak seats in two banks, crystal chandeliers, and glulam oak trusses under the sunlit ridge.",
     plates: { dusk: "09-render-cutaway", day: "09-render-cutaway" },
   },
 ] as const;
@@ -107,12 +115,15 @@ export function PavilionExhibit() {
   const [plate, setPlate] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [daylight, setDaylight] = useState(false);
+  const [turntableActive, setTurntableActive] = useState(false);
+  const [turntableIndex, setTurntableIndex] = useState(0);
   const [stats, setStats] = useState<ModelStats | null>(null);
   const [notice, setNotice] = useState(() =>
     capability.webgl2 ? "" : `${FAILURE_TEXT["unsupported-webgl2"].title}. ${FAILURE_TEXT["unsupported-webgl2"].body}`,
   );
   const root = useRef<HTMLDivElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
+  const turntableDrag = useRef<{ x: number; startIdx: number } | null>(null);
 
   const reduced = useRef(
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -123,6 +134,28 @@ export function PavilionExhibit() {
   // reloads the GLB, recompiles shaders or resets the camera.
   const showModel = tier !== 3;
   const hasDayPlates = stop.plates.day !== stop.plates.dusk;
+  const turntableAvailable = tier === 3 && stop.id === "approach" && !daylight && !film && !plate;
+
+  // Preload Blender turntable frames quietly in Tier 3 so dragging responds instantaneously.
+  useEffect(() => {
+    if (tier !== 3 || typeof Image === "undefined") return;
+    let cancelled = false;
+    const order = [
+      ...Array.from({ length: 12 }, (_, k) => k * 3),
+      ...Array.from({ length: TURNTABLE_FRAMES }, (_, k) => k).filter((k) => k % 3 !== 0),
+    ];
+    const preload = (pos: number) => {
+      if (cancelled || pos >= order.length) return;
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = img.onerror = () => preload(pos + 1);
+      img.src = turntableSrc(order[pos]!);
+    };
+    preload(0);
+    return () => {
+      cancelled = true;
+    };
+  }, [tier]);
 
   const onReady = useCallback((next: ModelStats) => {
     setStats(next);
@@ -180,8 +213,36 @@ export function PavilionExhibit() {
   const choose = (next: number) => {
     setFilm(false);
     setPlate(false);
+    setTurntableActive(false);
+    setTurntableIndex(0);
     setNotice("");
     setIndex(next);
+  };
+
+  const stepTurntable = (delta: number) => {
+    if (!turntableAvailable) return;
+    setTurntableActive(true);
+    setTurntableIndex((prev) => ((prev + delta) % TURNTABLE_FRAMES + TURNTABLE_FRAMES) % TURNTABLE_FRAMES);
+  };
+
+  const onPlatePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!turntableAvailable) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    turntableDrag.current = { x: event.clientX, startIdx: turntableActive ? turntableIndex : 0 };
+  };
+
+  const onPlatePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!turntableDrag.current || !turntableAvailable) return;
+    const dx = event.clientX - turntableDrag.current.x;
+    if (Math.abs(dx) < 6 && !turntableActive) return;
+    const steps = Math.round(dx / 18);
+    const nextIdx = (((turntableDrag.current.startIdx + steps) % TURNTABLE_FRAMES) + TURNTABLE_FRAMES) % TURNTABLE_FRAMES;
+    if (!turntableActive) setTurntableActive(true);
+    if (nextIdx !== turntableIndex) setTurntableIndex(nextIdx);
+  };
+
+  const onPlatePointerUp = () => {
+    turntableDrag.current = null;
   };
 
   const retry = () => {
@@ -192,28 +253,34 @@ export function PavilionExhibit() {
     setFailure(null);
     setNotice("");
     setStats(null);
+    setTurntableActive(false);
     const base = choice.tier === 3 ? 1 : choice.tier;
     setTier(override && override !== 3 ? override : base);
     setStatus("loading");
     setAttempt((value) => value + 1);
   };
 
-  const plateSrc = `${BASE}${stop.plates[daylight ? "day" : "dusk"]}.webp`;
+  const plateSrc =
+    turntableAvailable && turntableActive
+      ? turntableSrc(turntableIndex)
+      : `${BASE}${stop.plates[daylight ? "day" : "dusk"]}.webp`;
   const isContextLost = failure?.code === "context-lost";
   const failureText = failure ? FAILURE_TEXT[failure.code] : null;
   const statusText = notice || failureText?.body || "";
 
   return (
     <div ref={root} className={`pv${expanded ? " pv-expanded" : ""}`} data-stop={stop.id} data-tier={tier} aria-label="Vistaglass pavilion experience">
-      <div className="pv-mast">
-        <span className="pv-sign">
-          Vistaglass<span> / </span>Lakeside Estates
-        </span>
-        <small>Missouri Ozarks</small>
-      </div>
-
       <div className="pv-frame">
-        <div className="pv-photo" aria-hidden={live} key={plate ? "stay" : stop.id} style={{ opacity: live ? 0 : 1 }}>
+        <div
+          className={`pv-photo${turntableAvailable ? " pv-photo--turnable" : ""}`}
+          aria-hidden={live}
+          key={plate ? "stay" : stop.id}
+          style={{ opacity: live ? 0 : 1 }}
+          onPointerDown={onPlatePointerDown}
+          onPointerMove={onPlatePointerMove}
+          onPointerUp={onPlatePointerUp}
+          onPointerCancel={onPlatePointerUp}
+        >
           <img
             src={plate ? `${BASE}lakeside-bungalow.webp` : plateSrc}
             alt={plate ? "Weekend lodging concept at the estate." : PLATE_ALT[stop.id]}
@@ -221,6 +288,7 @@ export function PavilionExhibit() {
             height={1067}
             loading="lazy"
             decoding="async"
+            draggable={false}
           />
         </div>
 
@@ -239,8 +307,8 @@ export function PavilionExhibit() {
               <Suspense
                 fallback={
                   <div className="pv-loading" role="status">
-                    <img src={`${BASE}09-glb-roundtrip-three-quarter.webp`} alt="" aria-hidden="true" />
-                    <span>Opening the Round 09 pavilion…</span>
+                    <img src={`${BASE}09-render-exterior-blue-hour.webp`} alt="" aria-hidden="true" />
+                    <span>Opening the pavilion…</span>
                   </div>
                 }
               >
@@ -250,6 +318,7 @@ export function PavilionExhibit() {
                   onReady={onReady}
                   onFailure={onFailure}
                   onRestore={onRestore}
+                  onDaylightChange={setDaylight}
                 />
               </Suspense>
             </Boundary>
@@ -336,7 +405,7 @@ export function PavilionExhibit() {
               onClick={() => choose(i)}
             >
               <small>0{i + 1}</small>
-              {view.name}
+              <span>{view.name}</span>
               <ArrowUpRight />
             </button>
           ))}
@@ -350,16 +419,34 @@ export function PavilionExhibit() {
             : plate
               ? "Fifteen lodging units form the overnight part of the estate concept."
               : live
-                ? stop.live
+                ? daylight
+                  ? stop.dayLive
+                  : stop.live
                 : stop.note}
         </p>
         <div className="pv-tools">
-          {live && <span>Drag to rotate · Pinch or scroll to zoom</span>}
+          {live && <span className="pv-cue">Drag to orbit · Scroll to zoom</span>}
+          {turntableAvailable && (
+            <div className="pv-turntable-ctl" role="group" aria-label="Blender turntable controls">
+              <span className="pv-cue">
+                36-angle turntable{turntableActive ? ` (${turntableIndex * 10}°)` : ""} · Drag to turn
+              </span>
+              <button type="button" aria-label="Turn left" onClick={() => stepTurntable(-1)}>
+                <RotateCcw />
+              </button>
+              <button type="button" aria-label="Turn right" onClick={() => stepTurntable(1)}>
+                <RotateCw />
+              </button>
+            </div>
+          )}
           {tier === 3 && !film && !plate && hasDayPlates && (
             <button
               type="button"
               aria-pressed={daylight}
-              onClick={() => setDaylight((value) => !value)}
+              onClick={() => {
+                setTurntableActive(false);
+                setDaylight((value) => !value);
+              }}
             >
               {daylight ? <MoonStar /> : <Sun />}
               {daylight ? "Evening" : "Daylight"}
@@ -394,75 +481,77 @@ export function PavilionExhibit() {
         </div>
       </div>
 
-      <div className="pv-credit" role="status">
-        {failureText || notice ? (
-          <span className="pv-credit__state">
-            <Alert />
-            <span>
-              {failureText && <strong>{failureText.title}. </strong>}
-              {statusText}
+      <div className="pv-foot">
+        <div className="pv-credit" role="status">
+          {failureText || notice ? (
+            <span className="pv-credit__state">
+              <Alert />
+              <span>
+                {failureText && <strong>{failureText.title}. </strong>}
+                {statusText}
+              </span>
             </span>
-          </span>
-        ) : (
-          "Vistaglass architectural concept · Not venue photography"
-        )}
-      </div>
+          ) : (
+            "Vistaglass architectural concept · Not venue photography"
+          )}
+        </div>
 
-      <details className="pv-diag">
-        <summary>
-          Graphics diagnostics
-          <span>
-            Tier {tier} · {live ? "live" : tier === 3 ? "plates" : status}
-          </span>
-        </summary>
-        <dl>
-          <div>
-            <dt>Tier</dt>
-            <dd>
-              {tier} — {failure ? `Blender plates after ${failure.code}` : choice.reason}
-              {override && !failure ? ` (forced: ?tier=${override})` : ""}
-            </dd>
-          </div>
-          <div>
-            <dt>WebGL2</dt>
-            <dd>{capability.webgl2 ? "available" : "unavailable"}</dd>
-          </div>
-          <div>
-            <dt>Renderer</dt>
-            <dd>
-              {capability.renderer} · {capability.vendor}
-            </dd>
-          </div>
-          <div>
-            <dt>Limits</dt>
-            <dd>
-              max texture {capability.maxTextureSize || "?"} · samples {capability.maxSamples || "?"} · dpr{" "}
-              {capability.dpr}
-              {capability.deviceMemory ? ` · ${capability.deviceMemory} GB` : ""}
-            </dd>
-          </div>
-          <div>
-            <dt>Scene</dt>
-            <dd>
-              {stats
-                ? `${stats.meshes} meshes · ${stats.triangles.toLocaleString()} triangles · ${stats.geometries} geometries · ${stats.textures} textures`
-                : tier === 3
-                  ? "Blender Round 09 plates, no GPU scene"
-                  : "not loaded"}
-            </dd>
-          </div>
-          <div>
-            <dt>Last failure</dt>
-            <dd>{failure ? `${failure.code}${failure.detail ? ` — ${failure.detail}` : ""}` : "none"}</dd>
-          </div>
-          <div>
-            <dt>Model</dt>
-            <dd>
-              <Sparkle /> /atelier-assets/vistaglass-pavilion-09.glb · Round 09
-            </dd>
-          </div>
-        </dl>
-      </details>
+        <details className="pv-diag">
+          <summary>
+            Graphics diagnostics
+            <span>
+              Tier {tier} · {live ? "live" : tier === 3 ? "plates" : status}
+            </span>
+          </summary>
+          <dl>
+            <div>
+              <dt>Tier</dt>
+              <dd>
+                {tier} — {failure ? `Blender plates after ${failure.code}` : choice.reason}
+                {override && !failure ? ` (forced: ?tier=${override})` : ""}
+              </dd>
+            </div>
+            <div>
+              <dt>WebGL2</dt>
+              <dd>{capability.webgl2 ? "available" : "unavailable"}</dd>
+            </div>
+            <div>
+              <dt>Renderer</dt>
+              <dd>
+                {capability.renderer} · {capability.vendor}
+              </dd>
+            </div>
+            <div>
+              <dt>Limits</dt>
+              <dd>
+                max texture {capability.maxTextureSize || "?"} · samples {capability.maxSamples || "?"} · dpr{" "}
+                {capability.dpr}
+                {capability.deviceMemory ? ` · ${capability.deviceMemory} GB` : ""}
+              </dd>
+            </div>
+            <div>
+              <dt>Scene</dt>
+              <dd>
+                {stats
+                  ? `${stats.meshes} meshes · ${stats.triangles.toLocaleString()} triangles · ${stats.geometries} geometries · ${stats.textures} textures`
+                  : tier === 3
+                    ? "Blender Round 09 plates & 36-angle turntable, no GPU scene"
+                    : "not loaded"}
+              </dd>
+            </div>
+            <div>
+              <dt>Last failure</dt>
+              <dd>{failure ? `${failure.code}${failure.detail ? ` — ${failure.detail}` : ""}` : "none"}</dd>
+            </div>
+            <div>
+              <dt>Model</dt>
+              <dd>
+                <Sparkle /> /atelier-assets/vistaglass-pavilion-09.glb · Round 09
+              </dd>
+            </div>
+          </dl>
+        </details>
+      </div>
     </div>
   );
 }

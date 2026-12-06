@@ -144,7 +144,7 @@ test.describe("pavilion model room", () => {
           const element = document.querySelector(selector);
           if (!element) return null;
           const rect = element.getBoundingClientRect();
-          return { left: rect.left, right: rect.right };
+          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width };
         };
         return {
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -156,9 +156,10 @@ test.describe("pavilion model room", () => {
       expect(layout.intro, `intro visible at ${width}px`).not.toBeNull();
       expect(layout.exhibit, `exhibit visible at ${width}px`).not.toBeNull();
       if (layout.intro && layout.exhibit) {
-        expect(layout.exhibit.left, `exhibit overlaps the intro at ${width}px`).toBeGreaterThanOrEqual(
-          layout.intro.right - 1,
+        expect(layout.exhibit.top, `exhibit overlaps the intro at ${width}px`).toBeGreaterThanOrEqual(
+          layout.intro.bottom - 1,
         );
+        expect(layout.exhibit.width, `exhibit spans the stage at ${width}px`).toBeGreaterThanOrEqual(width * 0.8);
       }
     }
     await page.setViewportSize({ width: 1440, height: 980 });
@@ -192,6 +193,12 @@ test.describe("pavilion model room", () => {
     await page.locator(".pv-stops button", { hasText: "Approach" }).click();
     await page.getByRole("button", { name: /^Daylight$/ }).click();
     await expect(plate).toHaveAttribute("src", /09-render-exterior-day\.webp$/);
+
+    // returning to dusk Approach exposes the interactive 36-angle Blender turntable
+    await page.getByRole("button", { name: /^Evening$/ }).click();
+    await expect(plate).toHaveAttribute("src", /09-render-exterior-blue-hour\.webp$/);
+    await page.getByRole("button", { name: "Turn right" }).click();
+    await expect(plate).toHaveAttribute("src", /\/atelier-assets\/turntable\/frame-01\.webp$/);
 
     await exhibit.screenshot({ path: path.join(artifacts, "model-room-plates.png") });
   });

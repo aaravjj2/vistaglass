@@ -311,24 +311,6 @@
   font-size: clamp(55px, 6.6vw, 104px);
   line-height: .89;
 }
-.model-page .model-stage {
-  border-radius: 0;
-  box-shadow: none;
-  background: radial-gradient(ellipse at 35% 20%, #555c4d, #29362c 57%, #1b251d);
-}
-.model-page .model-stage[data-mood="day"] {
-  background: radial-gradient(ellipse at 35% 20%, #eee8d9, #aca994);
-}
-.model-page .model-stage__bar-ui {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  min-height: 0;
-  gap: 10px;
-  background: #202d23;
-  color: #f1eee4;
-}
-.model-stage__viewpoints { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .model-view {
   min-height: 44px;
   padding: 0 4px;
@@ -340,24 +322,8 @@
 }
 .model-view[aria-pressed="true"] { color: #f7c5a3; border-bottom-color: #f7c5a3; }
 .model-view:hover:not(:disabled) { color: #f7c5a3; }
-.model-stage__annotation { min-height: 2.75em; max-width: 58ch; font-size: .92rem; }
-.model-stage__tools summary {
-  min-height: 44px;
-  padding-block: 10px;
-  color: #e3e5d8;
-  cursor: pointer;
-  font-size: .8rem;
-}
-.model-stage__tools .model-stage__hint { margin-top: 10px; color: #d3d9cb; }
-.model-stage__tools .model-chip { min-height: 44px; border-radius: 0; letter-spacing: .1em; }
 @media (max-width: 920px) {
   .model-page .model-hero { grid-template-columns: 1fr; }
-}
-@media (max-width: 730px) {
-  .model-page .model-stage__bar-ui { padding: 8px 13px 12px; }
-  .model-stage__viewpoints { column-gap: 8px; }
-  .model-stage__annotation { min-height: 3.3em; }
-  .model-page .model-stage__viewport { min-height: 290px; }
 }
 
 .estate-study {

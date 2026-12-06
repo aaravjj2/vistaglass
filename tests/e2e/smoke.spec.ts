@@ -144,7 +144,7 @@ test.describe("Vistaglass arrival experience", () => {
 
   test("keeps every route free of horizontal overflow on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const route of ["/", "/estate", "/packages", "/proposal", "/tour"]) {
+    for (const route of ["/", "/estate", "/model?tier=3", "/packages", "/proposal", "/tour"]) {
       await page.goto(route);
       await dismissIntro(page);
       const overflow = await page.evaluate(() => ({

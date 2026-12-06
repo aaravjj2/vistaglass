@@ -145,7 +145,8 @@ for (const [name, url] of [["mobile-3d", "/model?tier=1"], ["mobile-plates", "/m
   await mobile.setViewportSize({ width: 390, height: 844 });
   await mobile.goto(`http://127.0.0.1:5173${url}`);
   await mobile.locator(".pv").waitFor({ state: "visible" });
-  await mobile.waitForTimeout(2500);
+  await mobile.getByText("Interactive 3D").waitFor({ timeout: 30_000 }).catch(() => {});
+  await mobile.waitForTimeout(1200);
   const overflow = await mobile.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

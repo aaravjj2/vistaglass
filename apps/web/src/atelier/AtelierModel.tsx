@@ -501,6 +501,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     let disposed = false;
     let failed = false;
     let loaded = false;
+    let compileCeiling: number | null = null;
     // `loaded` is captured by the watchdog and loader callbacks, so it must exist above them.
     let readyNotified = false;
     let currentView: View = viewRef.current;
@@ -791,17 +792,17 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
           revealed = true;
           reveal();
         };
-        const compileCeiling = window.setTimeout(() => {
+        compileCeiling = window.setTimeout(() => {
           console.warn("[pavilion] shader compile did not report completion; drawing the first frame directly");
           once();
         }, 8000);
         compiling.then(
           () => {
-            window.clearTimeout(compileCeiling);
+            if (compileCeiling) window.clearTimeout(compileCeiling);
             once();
           },
           (error) => {
-            window.clearTimeout(compileCeiling);
+            if (compileCeiling) window.clearTimeout(compileCeiling);
             console.warn("[pavilion] background shader compile failed; compiling on first frame", error);
             once();
           },
@@ -959,6 +960,8 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
 
     return () => {
       disposed = true;
+      window.clearTimeout(loadWatchdog);
+      if (compileCeiling) window.clearTimeout(compileCeiling);
       cancelAnimationFrame(frame);
       timer.dispose();
       resizeObserver.disconnect();

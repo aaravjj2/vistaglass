@@ -83,10 +83,6 @@ class Boundary extends Component<{ children: ReactNode; fallback: ReactNode }, {
   }
 }
 
-function failureFor(code: FailureCode): Failure {
-  return { code };
-}
-
 export interface PavilionExhibitProps {
   /** Rendered inside a page that already has its own heading structure. */
   headingLevel?: 2 | 3;
@@ -124,15 +120,11 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
   );
   const stop = STOPS[index] ?? STOPS[0]!;
   const live = status === "ready" && tier !== 3 && !film && !plate;
-  const showModel = tier !== 3 && !film && !plate;
+  // The stage stays mounted behind the film and the plate so switching them never
+  // reloads the GLB, recompiles shaders or resets the camera.
+  const showModel = tier !== 3;
+  const hasDayPlates = stop.plates.day !== stop.plates.dusk;
   const Heading = headingLevel === 2 ? "h2" : "h3";
-
-  const usePlates = useCallback((code: FailureCode, detail?: string, message?: string) => {
-    setTier(3);
-    setStatus("plates");
-    setFailure({ code, detail });
-    setNotice(message ?? FAILURE_TEXT[code].body);
-  }, []);
 
   const onReady = useCallback((next: ModelStats) => {
     setStats(next);
@@ -168,7 +160,7 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
       console.warn("[pavilion] 3D fallback: still loading after 45 s");
       setTier(3);
       setStatus("plates");
-      setFailure(failureFor("timeout"));
+      setFailure({ code: "timeout" });
       setNotice(FAILURE_TEXT.timeout.body);
     }, LOADING_TIMEOUT_MS);
     return () => window.clearTimeout(id);
@@ -202,7 +194,8 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
     setFailure(null);
     setNotice("");
     setStats(null);
-    setTier(override && override !== 3 ? override : choice.tier === 3 ? 1 : choice.tier);
+    const base = choice.tier === 3 ? 1 : choice.tier;
+    setTier(override && override !== 3 ? override : base);
     setStatus("loading");
     setAttempt((value) => value + 1);
   };
@@ -210,7 +203,7 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
   const plateSrc = `${BASE}${stop.plates[daylight ? "day" : "dusk"]}.webp`;
   const isContextLost = failure?.code === "context-lost";
   const failureText = failure ? FAILURE_TEXT[failure.code] : null;
-  const statusText = failureText ? notice || failureText.body : "";
+  const statusText = notice || failureText?.body || "";
 
   return (
     <div ref={root} className={`pv${expanded ? " pv-expanded" : ""}`} data-stop={stop.id} data-tier={tier} aria-label="Vistaglass pavilion experience">
@@ -222,7 +215,7 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
       </div>
 
       <div className="pv-frame">
-        <div className="pv-photo" aria-hidden={live || showModel} key={plate ? "stay" : stop.id} style={{ opacity: showModel ? 0 : 1 }}>
+        <div className="pv-photo" aria-hidden={live} key={plate ? "stay" : stop.id} style={{ opacity: live ? 0 : 1 }}>
           <img
             src={plate ? `${BASE}lakeside-bungalow.webp` : plateSrc}
             alt={plate ? "Weekend lodging concept at the estate." : PLATE_ALT[stop.id]}
@@ -364,7 +357,7 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
         </p>
         <div className="pv-tools">
           {live && <span>Drag to rotate · Pinch or scroll to zoom</span>}
-          {tier === 3 && !film && !plate && (
+          {tier === 3 && !film && !plate && hasDayPlates && (
             <button
               type="button"
               aria-pressed={daylight}
@@ -384,7 +377,7 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
             <Film />
             {film ? "Close film" : "Estate film"}
           </button>
-          {!live && !film && (
+          {!live && !film && status === "plates" && (
             <button type="button" onClick={retry}>
               <RotateCcw />
               Retry 3D
@@ -404,11 +397,12 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
       </div>
 
       <div className="pv-credit" role="status">
-        {failureText ? (
+        {failureText || notice ? (
           <span className="pv-credit__state">
             <Alert />
             <span>
-              <strong>{failureText.title}.</strong> {statusText}
+              {failureText && <strong>{failureText.title}. </strong>}
+              {statusText}
             </span>
           </span>
         ) : (

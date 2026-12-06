@@ -126,6 +126,48 @@ test.describe("pavilion model room", () => {
     await expect(page.getByText("Interactive 3D")).toBeVisible({ timeout: 60_000 });
   });
 
+  test("shows a Round 09 plate while the model is still loading", async ({ page }) => {
+    await page.route("**/vistaglass-pavilion-09.glb", (route) => route.abort());
+    await page.goto("/model?tier=1");
+    await expect(page.locator(".pv-photo img")).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByText(/Opening the model|Architectural plates/)).toBeVisible();
+  });
+
+  test("keeps the model page composed at desktop widths", async ({ page }) => {
+    test.setTimeout(120_000);
+    for (const width of [1440, 1280, 1024]) {
+      await page.setViewportSize({ width, height: 980 });
+      await page.goto("/model?tier=3");
+      await expect(page.locator(".pv")).toBeVisible();
+      const layout = await page.evaluate(() => {
+        const box = (selector: string) => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
+          const rect = element.getBoundingClientRect();
+          return { left: rect.left, right: rect.right };
+        };
+        return {
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          intro: box(".model-intro"),
+          exhibit: box(".model-room .pv"),
+        };
+      });
+      expect(layout.overflow, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(1);
+      expect(layout.intro, `intro visible at ${width}px`).not.toBeNull();
+      expect(layout.exhibit, `exhibit visible at ${width}px`).not.toBeNull();
+      if (layout.intro && layout.exhibit) {
+        expect(layout.exhibit.left, `exhibit overlaps the intro at ${width}px`).toBeGreaterThanOrEqual(
+          layout.intro.right - 1,
+        );
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 980 });
+    await page.goto("/model?tier=3");
+    await expect(page.locator(".pv")).toBeVisible();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: path.join(artifacts, "model-room-page.png"), fullPage: true });
+  });
+
   test("serves Blender plates with the same viewpoints when 3D is unavailable", async ({ page }) => {
     await page.goto("/model?tier=3");
 

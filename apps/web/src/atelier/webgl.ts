@@ -15,7 +15,6 @@ export type FailureCode =
   | "model-load"
   | "decoder-error"
   | "shader-error"
-  | "framebuffer-error"
   | "context-lost"
   | "timeout"
   | "render-error"
@@ -147,11 +146,6 @@ export const FAILURE_TEXT: Record<FailureCode, { title: string; body: string; re
   "shader-error": {
     title: "A shader failed to compile",
     body: "The graphics driver rejected one of the pavilion's shaders. The architectural plates are shown instead.",
-    retryable: true,
-  },
-  "framebuffer-error": {
-    title: "Post-processing is unavailable",
-    body: "The renderer could not allocate its bloom framebuffer, so the scene is drawn without post-processing.",
     retryable: true,
   },
   "context-lost": {

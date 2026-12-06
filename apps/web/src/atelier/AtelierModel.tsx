@@ -491,8 +491,10 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
         bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), mobile ? 0.45 : 0.55, 0.6, 0.92);
         composer.addPass(bloom);
         composer.addPass(new OutputPass());
-      } catch {
-        // No bloom framebuffer: render the scene directly rather than failing the stage.
+      } catch (error) {
+        // Post-processing is optional: if the bloom framebuffer cannot be allocated,
+        // render the scene directly rather than failing the whole stage.
+        console.info("[pavilion] post-processing unavailable; drawing the scene directly", error);
         composer = null;
         bloom = null;
       }
@@ -729,7 +731,8 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     const loadWatchdog = window.setTimeout(() => {
       if (!loaded) fail({ code: "timeout", detail: "the GLB or its Draco decoder did not settle within 24 s" });
     }, 24_000);
-    loader.load(
+    const begin = () =>
+      loader.load(
       GLB_SRC,
       (gltf) => {
         window.clearTimeout(loadWatchdog);
@@ -808,15 +811,25 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
           },
         );
       },
-      undefined,
-      (error) => {
-        window.clearTimeout(loadWatchdog);
-        fail({
-          code: /draco|decoder|worker/i.test(describe(error)) ? "decoder-error" : "model-load",
-          detail: describe(error),
-        });
-      },
-    );
+        undefined,
+        (error) => {
+          window.clearTimeout(loadWatchdog);
+          const detail = describe(error);
+          fail({ code: /draco|decoder/i.test(detail) ? "decoder-error" : "model-load", detail });
+        },
+      );
+    // Confirm the local decoder files before the GLB, so a blocked or missing
+    // decoder is reported as `decoder-error` rather than a generic download error.
+    const decoderPreflight = async () => {
+      for (const file of ["draco_wasm_wrapper.js", "draco_decoder.wasm"]) {
+        const response = await fetch(`${DRACO_PATH}${file}`, { cache: "force-cache" });
+        if (!response.ok) throw new Error(`${file} returned HTTP ${response.status}`);
+      }
+    };
+    decoderPreflight().then(begin, (error) => {
+      window.clearTimeout(loadWatchdog);
+      fail({ code: "decoder-error", detail: describe(error) });
+    });
 
     const projected = new THREE.Vector3();
     const raycaster = new THREE.Raycaster();

@@ -62,17 +62,23 @@ Tiers are chosen from a throwaway WebGL2 probe; `?tier=1|2|3` overrides the choi
 ## Failures the stage distinguishes
 
 `unsupported-webgl2`, `renderer-unavailable`, `model-load`, `decoder-error`,
-`shader-error`, `framebuffer-error`, `context-lost`, `timeout`, `render-error`. Each has
-its own message; none is reported as "WebGL2 unsupported" unless WebGL2 is genuinely
-absent. The diagnostics panel records the renderer string, limits, scene counts and the
-last failure code.
+`shader-error`, `context-lost`, `timeout`, `render-error`. Each has its own message; none
+is reported as "WebGL2 unsupported" unless WebGL2 is genuinely absent, and a missing
+WebGL2 hides the retry button rather than offering a control that cannot work. The Draco
+decoder is preloaded before the GLB, so a failed decoder is reported as `decoder-error`
+rather than a generic download error. The diagnostics panel records the renderer string,
+limits, scene counts, the selection reason (or the failure that forced the plates) and
+the last failure code.
 
 - Loader watchdog: 24 s for the GLB and Draco decoder.
 - Background shader compile ceiling: 8 s, then the first frame is drawn directly.
-- Exhibit ceiling: 45 s before falling back to plates.
+- Page-level ceiling: 45 s for a stage that never signals ready at all (for example a
+  failed lazy chunk); the stage's own 24 s watchdog handles model and decoder stalls.
 - Context loss: the event is intercepted, the stage pauses, a banner offers retry, and a
   restored context (event or polling the context state) resumes the same scene.
-- Composer allocation failure falls back to direct rendering instead of failing the stage.
+- Composer allocation is optional: if the bloom framebuffer cannot be created the scene
+  is drawn directly and the reason is logged, so post-processing loss never shows the
+  plates or claims a WebGL2 failure.
 
 ## Verification
 
@@ -84,7 +90,9 @@ not SwiftShader:
 - `artifacts/round-10/plates-approach|plates-nave|plates-daylight.png` — Tier 3.
 - `artifacts/round-10/homepage-pavilion.png`, `mobile-3d.png`, `mobile-plates.png`.
 - `artifacts/round-10/pavilion-tour.webm` — a short recorded tour.
-- `npx playwright test` — 19 passing, including the new pavilion suite.
+- `npx playwright test` — 24 passing, including the pavilion suite: four viewpoints,
+  mobile, context-loss recovery, loading plate, desktop composition at 1440/1280/1024,
+  plate fallback, missing WebGL2, decoder failure and the lightweight tier.
 - `npm run typecheck`, `npm run build` — pass.
 
 ## Phase 5 limit: no regenerated Blender turntable

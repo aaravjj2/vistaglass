@@ -83,17 +83,14 @@ class Boundary extends Component<{ children: ReactNode; fallback: ReactNode }, {
   }
 }
 
-export interface PavilionExhibitProps {
-  /** Rendered inside a page that already has its own heading structure. */
-  headingLevel?: 2 | 3;
-}
+export type PavilionExhibitProps = Record<string, never>;
 
 /**
  * The Round 09 pavilion: an interactive GLB stage when the GPU allows it, the
  * same four viewpoints as Blender plates when it does not. Both paths are the
  * Round 09 assets; the older estate film and stills are only supporting media.
  */
-export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
+export function PavilionExhibit() {
   const capability = useMemo<Capability>(() => probeWebGL2(), []);
   const override = useMemo<QualityTier | null>(
     () => (typeof window === "undefined" ? null : tierOverride(window.location.search)),
@@ -111,7 +108,9 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
   const [expanded, setExpanded] = useState(false);
   const [daylight, setDaylight] = useState(false);
   const [stats, setStats] = useState<ModelStats | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(() =>
+    capability.webgl2 ? "" : `${FAILURE_TEXT["unsupported-webgl2"].title}. ${FAILURE_TEXT["unsupported-webgl2"].body}`,
+  );
   const root = useRef<HTMLDivElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
 
@@ -124,7 +123,6 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
   // reloads the GLB, recompiles shaders or resets the camera.
   const showModel = tier !== 3;
   const hasDayPlates = stop.plates.day !== stop.plates.dusk;
-  const Heading = headingLevel === 2 ? "h2" : "h3";
 
   const onReady = useCallback((next: ModelStats) => {
     setStats(next);
@@ -300,13 +298,13 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
             </div>
             <div className="pv-title">
               <small>{plate ? "Weekend · The estate" : stop.label}</small>
-              <Heading>{plate ? "A place to stay" : stop.title}</Heading>
+              <h2>{plate ? "A place to stay" : stop.title}</h2>
             </div>
           </>
         )}
 
         {film && (
-          <button className="pv-close" onClick={() => setFilm(false)} aria-label="Close film">
+          <button className="pv-close" onClick={() => setFilm(false)} aria-label="Dismiss film">
             <X />
           </button>
         )}
@@ -377,7 +375,7 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
             <Film />
             {film ? "Close film" : "Estate film"}
           </button>
-          {!live && !film && status === "plates" && (
+          {!live && !film && status === "plates" && capability.webgl2 && (
             <button type="button" onClick={retry}>
               <RotateCcw />
               Retry 3D
@@ -421,8 +419,8 @@ export function PavilionExhibit({ headingLevel = 2 }: PavilionExhibitProps) {
           <div>
             <dt>Tier</dt>
             <dd>
-              {tier} — {choice.reason}
-              {override ? ` (forced: ?tier=${override})` : ""}
+              {tier} — {failure ? `Blender plates after ${failure.code}` : choice.reason}
+              {override && !failure ? ` (forced: ?tier=${override})` : ""}
             </dd>
           </div>
           <div>

@@ -195,4 +195,44 @@ test.describe("pavilion model room", () => {
 
     await exhibit.screenshot({ path: path.join(artifacts, "model-room-plates.png") });
   });
+
+  test("explains a missing WebGL2 and offers no dead retry", async ({ page }) => {
+    await page.addInitScript(`
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        if (type === "webgl2" || type === "webgl") return null;
+        return original.apply(this, [type, ...rest]);
+      };
+    `);
+    await page.goto("/model");
+
+    await expect(page.locator(".pv")).toHaveAttribute("data-tier", "3");
+    await expect(page.getByText("Architectural plates", { exact: true })).toBeVisible();
+    await expect(page.getByText(/This browser has no WebGL2/).first()).toBeVisible();
+    await expect(page.locator(".pv3-stage canvas")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Retry 3D" })).toHaveCount(0);
+    await expect(page.locator(".pv-photo img")).toBeVisible();
+  });
+
+  test("names a failed decoder instead of blaming the model", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.route("**/draco_decoder.wasm", (route) => route.abort());
+    await page.goto("/model?tier=1");
+
+    await expect(page.getByText(/model decoder failed/i).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".pv")).toHaveAttribute("data-tier", "3");
+    await page.locator(".pv-diag summary").click();
+    await expect(page.getByText(/decoder-error —/)).toBeVisible();
+  });
+
+  test("runs the lightweight WebGL2 tier", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto("/model?tier=2");
+
+    await expect(page.locator(".pv")).toHaveAttribute("data-tier", "2");
+    await expect(page.getByText("Interactive 3D")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".pv3-stage canvas")).toBeVisible();
+    await expect(page.getByText(/Tier 2 · live/)).toBeVisible();
+    await expect(page.locator(".pv-photo")).toHaveCSS("opacity", "0");
+  });
 });

@@ -110,7 +110,7 @@ Latest verified run (2026-12-06, `round-10/pavilion-port`):
 
 - Domain pricing suite: **14 passing**.
 - API suite: **7 passing**.
-- Browser suite: **21 passing** — 8 smoke tests, 6 pavilion tests (four viewpoints, mobile, context-loss recovery, loading plate, desktop composition at 1440/1280/1024, Blender-plate fallback), 3 round-05 tests, 2 journey recordings and 2 screenshot captures (Chrome, desktop 1440×960 and mobile 390×844), covering every route, the concierge, the 3D rotunda, package comparison, tour brief preparation, mobile overflow, the pavilion viewer and the opening film.
+- Browser suite: **24 passing** — 8 smoke tests, 9 pavilion tests (four viewpoints, mobile, context-loss recovery, loading plate, desktop composition at 1440/1280/1024, Blender-plate fallback, missing WebGL2 with an explanation instead of a dead retry, decoder failure, lightweight tier), 3 round-05 tests, 2 journey recordings and 2 screenshot captures (Chrome, desktop 1440×960 and mobile 390×844), covering every route, the concierge, the 3D rotunda, package comparison, tour brief preparation, mobile overflow, the pavilion viewer and the opening film.
 - TypeScript typecheck: **passing**.
 - Production build: **passing**.
 

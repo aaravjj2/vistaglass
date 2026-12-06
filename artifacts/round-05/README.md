@@ -1,6 +1,6 @@
 # Vistaglass Round 05 review
 
-Open the [local application](http://127.0.0.1:5173) or the [local production build](http://127.0.0.1:4175). The reference checkout was private GitHub main at `bba796750511650f86f6dc2082c6578143188625`.
+Open the [local application](http://127.0.0.1:5173), or run `npm run build && npm start` to serve the production build and API together from port 4000. The reference checkout was private GitHub main at `bba796750511650f86f6dc2082c6578143188625`.
 
 ## Visual evidence
 

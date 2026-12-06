@@ -415,7 +415,7 @@ export function PavilionExhibit() {
       <div className="pv-notes">
         <p aria-live="polite">
           {film
-            ? "Estate film · Arrival past the stone sign to the lakeside reception hall. Seven seconds, no sound. Choose a viewpoint to return to the pavilion."
+            ? "Estate film · Blue hour across the lake to the candlelit ceremony aisle of the Glass Pavilion. Six seconds, no sound. Choose a viewpoint to return to the pavilion."
             : plate
               ? "Fifteen lodging units form the overnight part of the estate concept."
               : live

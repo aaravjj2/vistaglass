@@ -52,7 +52,7 @@ const IDLE_RESUME_MS = 9000;
  */
 const QUALITY = {
   1: {
-    pixelRatio: 1.5,
+    pixelRatio: 1.25,
     shadowSize: 1024,
     mirror: true,
     mirrorWidth: 512,
@@ -60,7 +60,7 @@ const QUALITY = {
     bloom: true,
     lampStride: 1,
     uplightCount: 4,
-    antialias: true,
+    antialias: false,
     backgroundCompile: true,
   },
   2: {
@@ -306,11 +306,11 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
   const onFailureRef = useRef(onFailure);
   const onRestoreRef = useRef(onRestore);
   const reducedMotion = useRef(typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  /** Turning paused with the Pause button stays paused; a drag only pauses it until the visitor is idle. */
-  const userPaused = useRef(false);
+  /** Idle turn is opt-in so the page stays quiet and responsive until the visitor enables it. */
+  const userPaused = useRef(true);
   const lastInteraction = useRef(0);
   const resumeArmed = useRef(false);
-  const [turning, setTurningState] = useState(!reducedMotion.current && !isInside(view));
+  const [turning, setTurningState] = useState(false);
   const [daylight, setDaylightState] = useState(false);
   const [showTags, setShowTags] = useState(false);
   const showTagsRef = useRef(false);
@@ -559,7 +559,11 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       | { kind: "path"; curve: THREE.CatmullRomCurve3; focus: THREE.Vector3; fromDir: THREE.Vector3; toDir: THREE.Vector3; fromLen: number; toLen: number; start: number; duration: number }
       | { kind: "orbit"; from: number; to: number; start: number; duration: number };
     let transition: Transition | null = null;
-    let wantsTurning = !reduce && !isInside(viewRef.current);
+    let wantsTurning = false;
+    let dirtyFrames = 4;
+    const markDirty = (count = 3) => {
+      dirtyFrames = Math.max(dirtyFrames, count);
+    };
 
     // Two lighting moods matching the Blender setups: the blue-hour wedding (default) and a clear afternoon,
     // where the sun and sky carry the scene and the lamps, uplights and emitters drop to a faint glow.
@@ -595,6 +599,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       }
       mirrorDirty = true;
       renderer.shadowMap.needsUpdate = true;
+      markDirty(4);
     };
     let spin = 0;
 
@@ -621,6 +626,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       camera.updateProjectionMatrix();
       site.invalidateWater();
       mirrorDirty = true;
+      markDirty(4);
       if (immediate || reduce || !loaded) {
         transition = null;
         snap(next);
@@ -747,6 +753,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       contextLost = false;
       site.invalidateWater();
       mirrorDirty = true;
+      markDirty(4);
       renderer.shadowMap.needsUpdate = true;
       onRestoreRef.current();
     };
@@ -762,6 +769,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       camera.aspect = width / height;
       if (!transition) setView(viewRef.current, true);
       else camera.updateProjectionMatrix();
+      markDirty(3);
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
@@ -770,6 +778,7 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     let visible = true;
     const intersection = new IntersectionObserver((entries) => {
       visible = entries.some((entry) => entry.isIntersecting);
+      if (visible) markDirty(2);
     });
     intersection.observe(host);
 
@@ -959,6 +968,11 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
     let slowWindowSum = 0;
     let slowWindowCount = 0;
     let dprAdjusted = false;
+    let lastDrawTime = 0;
+    let lastCamPos = new THREE.Vector3(Infinity, Infinity, Infinity);
+    let lastCamQuat = new THREE.Quaternion();
+    controls.addEventListener("change", () => markDirty(4));
+
     const render = (timestamp?: number) => {
       if (disposed) return;
       frame = requestAnimationFrame(render);
@@ -972,32 +986,16 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
           site.invalidateWater();
           mirrorDirty = true;
           renderer.shadowMap.needsUpdate = true;
+          markDirty(4);
           onRestoreRef.current();
         }
         return;
       }
-      if (!visible || document.hidden) return;
-      frameCount += 1;
+      // Allow the initial loaded frame to render & notify ready even while offscreen
+      // on the homepage so scrolling down reveals the live 3D pavilion immediately.
+      const needsInitialReveal = loaded && !readyNotified;
+      if ((!visible || document.hidden) && !needsInitialReveal) return;
       const now = performance.now();
-
-      // Adaptive DPR: if sustained frame intervals exceed 24 ms on a high-DPR display, step DPR down to 1.0.
-      if (loaded && !dprAdjusted && renderer.getPixelRatio() > 1.05 && delta > 0 && delta < 0.095) {
-        slowWindowSum += delta * 1000;
-        slowWindowCount += 1;
-        if (slowWindowCount >= 30) {
-          if (slowWindowSum / slowWindowCount > 24) {
-            renderer.setPixelRatio(1);
-            const width = host.clientWidth || 1;
-            const height = host.clientHeight || 1;
-            renderer.setSize(width, height, false);
-            composer?.setPixelRatio(1);
-            composer?.setSize(width, height);
-            dprAdjusted = true;
-          }
-          slowWindowSum = 0;
-          slowWindowCount = 0;
-        }
-      }
 
       stepTransition(now);
       if (
@@ -1021,6 +1019,38 @@ export default function AtelierModel({ view, tier, onReady, onFailure, onRestore
       controls.autoRotateSpeed = -0.7 * spin;
       if (transition) camera.lookAt(controls.target);
       else controls.update(delta);
+
+      const camMoved =
+        camera.position.distanceToSquared(lastCamPos) > 1e-6 ||
+        1 - Math.abs(camera.quaternion.dot(lastCamQuat)) > 1e-6;
+      const isAnimating = Boolean(transition) || controls.autoRotate || camMoved || needsInitialReveal || dirtyFrames > 0;
+      // When completely stationary, pace subtle water-ripple redraws to ~12 fps so the rest of the page stays silky-smooth.
+      if (!isAnimating && now - lastDrawTime < 85) return;
+      if (dirtyFrames > 0) dirtyFrames -= 1;
+      lastCamPos.copy(camera.position);
+      lastCamQuat.copy(camera.quaternion);
+      lastDrawTime = now;
+      frameCount += 1;
+
+      // Adaptive DPR: if sustained active frame intervals exceed 22 ms on a high-DPR display, step DPR down to 1.0.
+      if (isAnimating && loaded && !dprAdjusted && renderer.getPixelRatio() > 1.05 && delta > 0 && delta < 0.095) {
+        slowWindowSum += delta * 1000;
+        slowWindowCount += 1;
+        if (slowWindowCount >= 24) {
+          if (slowWindowSum / slowWindowCount > 22) {
+            renderer.setPixelRatio(1);
+            const width = host.clientWidth || 1;
+            const height = host.clientHeight || 1;
+            renderer.setSize(width, height, false);
+            composer?.setPixelRatio(1);
+            composer?.setSize(width, height);
+            dprAdjusted = true;
+          }
+          slowWindowSum = 0;
+          slowWindowCount = 0;
+        }
+      }
+
       const eye = camera.position;
       floorMirror.visible = quality.mirror && loaded && Math.abs(eye.x) < 6.2 && eye.z > -14.6 && eye.z < 9.6 && eye.y < 6.5;
       site.update(reduce ? 0 : timer.getElapsed(), camera);

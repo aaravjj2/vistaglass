@@ -9,16 +9,18 @@ test("the proposal stays usable during the opening film", async ({ page }) => {
 
 test("guided pavilion views update the exhibit caption", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/model");
-  const canvas = page.locator(".model-stage__canvas");
-  await expect(page.locator(".model-stage__loader")).toHaveCount(0);
-  const roof = page.getByRole("button", { name: "Roofline", exact: true });
+  await page.goto("/model?tier=1");
+  const canvas = page.locator(".pv3-stage canvas");
+  await expect(canvas).toBeVisible({ timeout: 60_000 });
+  const roof = page.locator(".pv-stops button", { hasText: "Roofline" });
   await expect(roof).toBeEnabled();
   const approach = await canvas.screenshot();
   await roof.click();
   await expect(roof).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("status").filter({ hasText: /ridge/i })).toBeVisible();
-  expect(await canvas.screenshot()).not.toEqual(approach);
+  await expect(page.locator(".pv-notes p")).toHaveText(/ridge/i);
+  await expect.poll(async () => Buffer.compare(await canvas.screenshot(), approach), {
+    timeout: 15_000,
+  }).not.toBe(0);
 });
 
 test("the estate still and actions survive an unavailable arrival film", async ({ page }) => {

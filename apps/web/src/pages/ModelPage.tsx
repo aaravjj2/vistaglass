@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { ArrowIcon } from "../components/Brand.js";
-import { ModelStage } from "../components/ModelStage.js";
 import { SiteFooter } from "../components/SiteFooter.js";
 import { SiteHeader } from "../components/SiteHeader.js";
 import { CONCEPT_NOTE } from "../content.js";
+import { PavilionExhibit } from "../atelier/PavilionExhibit.js";
 import "../model.css";
 
 const NOTES = [
@@ -47,7 +47,7 @@ export function ModelPage() {
           <h2 id="model-stage-title" className="sr-only">
             Interactive model of the Glass Pavilion and its lakeside terrace
           </h2>
-          <ModelStage />
+          <PavilionExhibit />
           <div className="model-caption">
             <span>The Glass Pavilion · Architectural model</span>
             <span>Table Rock Lake, Missouri</span>

@@ -3,6 +3,12 @@
 Round 04 replaced the acceptance-test render with a finished piece of
 architectural filmmaking, and put it at the front door of the product.
 
+> **Round 05 update.** The shipped arrival now plays the 7.58-second pavilion
+> film `apps/web/public/cinema/glass-and-water.mp4`, rendered by
+> `artifacts/round-05/production.py`. This document stays as the record of the
+> 12-second "The Estate Revealed" film, which remains in
+> `apps/web/public/cinema/` for review but is no longer loaded by the app.
+
 ## 1. The scene
 
 `artifacts/cinematic/build_scene.py` builds two Blender scenes from an empty
@@ -82,32 +88,39 @@ WebP/JPEG poster, all in `apps/web/public/cinema/`.
 ## 4. Integration
 
 The landing page owns the state machine: `shouldPlayIntro()` in
-`apps/web/src/components/IntroFilm.tsx` decides once per mount, `IntroFilm`
-mounts `CinematicArrival` (the film overlay), and the hero carries a **Replay
-intro** control that mounts it again on demand.
+`apps/web/src/components/IntroFilm.tsx` decides once per mount and gates on the
+route, the session flag, the viewport and the motion preference; `LandingPage`
+mounts `IntroFilm` (which renders `CinematicArrival`), and the cover's **Play
+estate film** control mounts it again on demand.
 
-- **Skippable** — the skip control is focused on open; Escape, Enter, Space, a
-  click anywhere or the button all dismiss it.
-- **No mandatory delay** — the hero is painted underneath immediately. The film
-  is asked to `play()` explicitly, so a refused autoplay dismisses the overlay
-  instead of leaving the poster on screen; if the media has not started within
-  4 s, or errors, it dismisses itself. A hard 16 s ceiling guarantees it never
-  lingers.
+- **Skippable** — a Skip introduction button and Escape both dismiss it. Nothing
+  is trapped: the plate sits over the cover image only, with `pointer-events:
+  none` everywhere except that button, so the hero and its actions stay usable
+  while the film plays.
+- **No mandatory delay** — the hero is painted underneath immediately. The video
+  is asked to `play()` explicitly; if it has not started within 3 s, errors, or
+  runs past 13 s, the overlay removes itself.
 - **Reduced motion** — `prefers-reduced-motion: reduce` (and `navigator.webdriver`)
-  skip the film entirely; the hero still is the fallback. `?intro=1` forces it on
-  for the end-to-end tests, `?nointro` turns it off.
-- **No replay** — a session-storage flag (`ARRIVAL_SEEN_KEY`) is written when the
-  film starts and read by `shouldPlayIntro`, so moving between `/`, `/estate`,
-  `/packages`, `/proposal`, `/tour` and `/model` never replays it. The explicit
-  replay control is the only way to see it twice.
-- **Seamless hand-off** — the overlay fades over 700 ms onto the already-rendered
-  hero, whose primary action is the concierge.
-- Scroll is locked only while the overlay is visible, and restored on unmount.
+  skip the film entirely, and turning the setting on closes it mid-play.
+  `?intro=1` forces it back on for the end-to-end tests (still subject to reduced
+  motion), `?nointro` turns it off, and the gate also skips it at 600 px and below.
+- **No replay on navigation** — a session-storage flag (`ARRIVAL_SEEN_KEY`) is
+  written when the film mounts and read by `shouldPlayIntro`, so moving between
+  `/`, `/estate`, `/packages`, `/proposal`, `/tour` and `/model` never replays it.
+- **Hand-off** — the video fades in over 450 ms once it is playing, and the film
+  plate is `absolute` inside the cover, so the hero is already composed beneath it.
 
 The CSS spatial rotunda on `/estate` is untouched and remains the separate
 estate-exploration feature.
 
 ## 5. The model room (`/model`)
+
+> **Round 10 note.** The app now ships the Round 09 pavilion at
+> `/atelier-assets/vistaglass-pavilion-09.glb` (1,247,940 bytes, 72 meshes,
+> 275,596 triangles) with four guided viewpoints and a Blender-plate fallback.
+> The Round 05 export described below remains the history of that round; its GLB
+> and the `/draco` copies were retired from `apps/web/public/`. See
+> [ROUND-10-PAVILION.md](ROUND-10-PAVILION.md).
 
 The same Blender scene also ships as an interactive model, so the architecture is
 not only filmed but inspectable.
@@ -115,21 +128,21 @@ not only filmed but inspectable.
 `artifacts/cinematic/export_glb.py` loads the cinematic `.blend` and writes
 `apps/web/public/models/vistaglass-pavilion.glb`:
 
-- **Scope** — the Estate scene only; lights, cameras, mist cards and the maquette
-  studio are removed.
-- **Site plate** — terrain and water are boolean-cut to a 78 m radius disc and
-  everything outside it is deleted, so the model reads as an architectural site
-  model rather than an 800 m plain.
-- **Vegetation** — the 96 firs are thinned to the 14 that frame the pavilion, and
-  leaf cards are thinned face-by-face rather than decimated, which would collapse
-  them into spikes.
+- **Scope** — `--pavilion-only` keeps the Estate scene's `Pavilion*`,
+  `Furnishing*` and `AltarFlorals*` objects and drops the rest, so the model is
+  the building and its furnishing rather than the surrounding site; lights,
+  cameras and mist cards go with them.
 - **Materials** — every procedural Cycles node tree is replaced with a single
   Principled BSDF carrying the art-directed base colour, roughness and metalness;
   glass becomes alpha-blended, practicals stay emissive, and only organic
-  geometry gets per-vertex tonal variation.
-- **Compression** — Draco, quantised positions, no UVs or tangents: 251,719
-  triangles drawn in 3.2 MB. The count is read back out of the written GLB, so
+  geometry gets per-vertex tonal variation. The shipped file carries 16 materials.
+- **Compression** — Draco, quantised positions, no UVs or tangents: 23 objects,
+  86,620 triangles and 0.44 MB. The count is read back out of the written GLB, so
   it includes the bevels applied at export.
+
+The earlier estate-plate export (78 m terrain disc, 14 framing firs, 251,719
+triangles, 3.2 MB) remains reproducible by running the same script without
+`--pavilion-only`.
 
 The viewer (`apps/web/src/components/ModelStage.tsx`) is a lazy-loaded three.js
 route. It adds orbit/zoom with damping, a starting architectural three-quarter

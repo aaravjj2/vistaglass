@@ -37,8 +37,8 @@ Then open **http://127.0.0.1:4000** — the API serves the built web app and the
 
 ## What is implemented
 
-- **The model room** at `/model`: the pavilion itself — a Draco-compressed GLB exported from the cinematic Blender scene and drawn with three.js, with orbit, zoom, dusk/daylight, wireframe and keyboard control.
-- **Cinematic arrival** at `/`: a 12-second Blender-rendered estate film ("The Estate Revealed") that opens the page once per session, is skippable from the first frame, never blocks loading, and falls back to the poster under `prefers-reduced-motion`. Beneath it, the hero, film grain, scroll cue and dusk editorial chapter.
+- **The pavilion** on the homepage at `#pavilion` and in the model room at `/model`: the Round 09 pavilion GLB authored in Blender and drawn with three.js — four guided viewpoints (approach, roofline, ceremony aisle, from the altar), drag/zoom/reset, daylight and blue hour, annotated details and a slow turn. Three quality tiers: full GPU, lightweight WebGL2, and a Blender-plate fallback when WebGL2 is unavailable.
+- **Cinematic arrival** at `/`: a 7.6-second Blender-rendered film of the pavilion (`glass-and-water.mp4`) that opens the page once per session on screens wider than 600 px, is skippable from the first frame, never blocks loading, and is skipped entirely under `prefers-reduced-motion`. Beneath it, the hero, film grain, scroll cue and dusk editorial chapter.
 - **Guided concierge** on the arrival page: occasion → guests → service style → date, then a real server-fetched estimate and a handoff into the proposal.
 - **Estate experience** at `/estate` with the estate narrative, atmosphere facts, a dependency-free **3D spatial rotunda** (drag, arrow keys, index and prev/next controls) and overnight accommodation.
 - **Package explorer** at `/packages`: all six published packages, up to three selected side by side, a comparison table and proposal handoff.
@@ -106,39 +106,29 @@ Authoritative flagship result: **$34,365.20 – $34,532.64** for a 140-guest pea
 
 ## Tests and evidence
 
-Latest verified run:
+Latest verified run (2026-12-06, `round-10/pavilion-port`):
 
 - Domain pricing suite: **14 passing**.
 - API suite: **7 passing**.
-- Browser suite: **9 passing** — 7 smoke tests and 2 screenshot captures (Chrome, desktop 1440×960 and mobile 390×844), covering every route, the concierge, the 3D rotunda, package comparison, tour brief preparation and mobile overflow.
+- Browser suite: **24 passing** — 8 smoke tests, 9 pavilion tests (four viewpoints, mobile, context-loss recovery, loading plate, desktop composition at 1440/1280/1024, Blender-plate fallback, missing WebGL2 with an explanation instead of a dead retry, decoder failure, lightweight tier), 3 round-05 tests, 2 journey recordings and 2 screenshot captures (Chrome, desktop 1440×960 and mobile 390×844), covering every route, the concierge, the 3D rotunda, package comparison, tour brief preparation, mobile overflow, the pavilion viewer and the opening film.
 - TypeScript typecheck: **passing**.
 - Production build: **passing**.
 
 Screenshots:
 
-- `artifacts/vistaglass-arrival.png`
-- `artifacts/vistaglass-arrival-full.png`
-- `artifacts/vistaglass-arrival-mobile.png`
-- `artifacts/vistaglass-arrival-mobile-full.png`
-- `artifacts/vistaglass-cinema.png`
-- `artifacts/vistaglass-estate-full.png`
-- `artifacts/vistaglass-estate-rotunda.png`
-- `artifacts/vistaglass-estate-mobile.png`
-- `artifacts/vistaglass-packages-full.png`
-- `artifacts/vistaglass-packages-mobile.png`
-- `artifacts/vistaglass-tour-full.png`
-- `artifacts/vistaglass-tour-mobile.png`
-- `artifacts/vistaglass-proposal.png`
-- `artifacts/vistaglass-proposal-full.png`
-- `artifacts/vistaglass-proposal-mobile.png`
+- Round 05 review, every route on desktop and mobile: `artifacts/round-05/after/`
+- Round 05 comparisons, studies and recordings: [artifacts/round-05/README.md](artifacts/round-05/README.md)
+- The root `artifacts/vistaglass-*.png` set is earlier evidence, kept as history.
 
 ## 3D and Blender status
 
-Blender was **not available** in this environment. `winget` identifies Blender 5.3 but the package download is refused (`403 Forbidden`), and no local `blender.exe` exists in the usual install locations or on the search path. No Blender render, video or GLB was fabricated.
+The pavilion is a real 3D model: the Round 09 GLB at `apps/web/public/atelier-assets/vistaglass-pavilion-09.glb`, **1,247,940 bytes**, 72 meshes, 275,596 triangles and 16 materials, with its Draco decoder served locally from `apps/web/public/atelier-assets/draco/`. `/model` and the homepage draw it with three.js under a four-viewpoint camera rig, with drag, zoom, reset, daylight/evening and a slow turn; the route stays lazy-loaded so three.js never enters the landing bundle.
 
-The delivered spatial exploration is a real-time, dependency-free **CSS 3D rotunda** (`apps/web/src/components/SpatialRotunda.tsx`). It arranges all seven supplied renders on a seven-panel cylinder with perspective, drag-to-turn physics, pointer and keyboard controls, an accessible index and a responsive flat fallback. This keeps the page fast, avoids adding a WebGL dependency, and uses only the approved imagery.
+Rendering adapts to the device: Tier 1 is the full scene, Tier 2 halves the lamps and drops reflections/bloom at a capped pixel ratio, and Tier 3 replaces the canvas with the Round 09 Blender renders when WebGL2 is unavailable. The exhibit distinguishes missing WebGL2, renderer creation failure, model/decoder failure, shader failure, load timeout and context loss, and offers to retry 3D after a failure. Full detail, including why no Blender turntable was generated, is in [docs/ROUND-10-PAVILION.md](docs/ROUND-10-PAVILION.md).
 
-If Blender becomes available, the intended upgrade is an offline render or a `.glb` export dropped into `apps/web/public/estate/` and mounted in the same section behind the existing controls; no pricing, routing or data changes are required.
+The arrival film is rendered from the same Blender work by `artifacts/round-05/production.py` and encoded to `apps/web/public/cinema/glass-and-water.mp4` (7.58 s, 1.24 MB). Render and encode commands are in [artifacts/round-05/README.md](artifacts/round-05/README.md); `docs/CINEMATIC.md` remains the record of the earlier 12-second estate film, which is still in `apps/web/public/cinema/` for review but is no longer loaded by the app.
+
+The **CSS 3D rotunda** (`apps/web/src/components/SpatialRotunda.tsx`) is a separate, dependency-free feature: on `/estate` it arranges seven estate renders on a cylinder with perspective, drag-to-turn physics, pointer and keyboard controls, an accessible index and a responsive flat fallback.
 
 ## Pricing provenance and blockers
 

@@ -7,6 +7,7 @@ import { IntroFilm, motionAllowed, shouldPlayIntro } from "../components/IntroFi
 import { SiteFooter } from "../components/SiteFooter.js";
 import { SiteHeader } from "../components/SiteHeader.js";
 import { CONCEPT_NOTE } from "../content.js";
+import { PavilionExhibit } from "../atelier/PavilionExhibit.js";
 
 export function LandingPage() {
   const [intro, setIntro] = useState(shouldPlayIntro);
@@ -55,6 +56,22 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section id="pavilion" className="atelier-home" aria-labelledby="pavilion-title">
+          <div className="page-shell atelier-home__intro">
+            <p className="eyebrow">Round 09 · The Glass Pavilion</p>
+            <h2 id="pavilion-title">Walk the pavilion <em>in three dimensions.</em></h2>
+            <p>
+              The latest architectural model: a glazed gable, a bronze-roofed nave and 140 seats on the
+              lakeside plinth. Move through four guided viewpoints, or drag the building yourself.
+            </p>
+            <p className="atelier-home__fallback">
+              Where the browser cannot run WebGL2, the same viewpoints are shown as Blender renders of the
+              same model.
+            </p>
+          </div>
+          <PavilionExhibit />
+        </section>
+
         <section id="estate" className="journal-journey page-shell" aria-labelledby="estate-title">
           <div className="journal-journey__intro">
             <p className="eyebrow">The estate</p>
@@ -82,7 +99,7 @@ export function LandingPage() {
               <p className="eyebrow">The model room</p>
               <h2 id="cinema-title">Under the <em>glass roof.</em></h2>
               <p>Turn the pavilion to see how the bronze roof spans the ceremony room and how the terrace meets the shoreline.</p>
-              <Link className="button button--light" to="/model">Explore the pavilion model <ArrowIcon /></Link>
+              <Link className="button button--light" to="/model">Open the pavilion in the model room <ArrowIcon /></Link>
             </div>
           </div>
         </section>

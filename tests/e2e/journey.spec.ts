@@ -96,15 +96,16 @@ test("records the customer journey", async ({ page }) => {
   await page.waitForTimeout(reviewPause);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-estate-rotunda-desktop.png") });
 
-  // the interactive model of the pavilion
-  await page.goto("/model");
-  await expect(page.locator(".model-stage__loader")).toHaveCount(0, { timeout: 30_000 });
-  await page.locator(".model-stage").scrollIntoViewIfNeeded();
+  // the interactive Round 09 pavilion
+  await page.goto("/model?tier=1");
+  await expect(page.locator(".pv3-stage canvas")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Interactive 3D")).toBeVisible({ timeout: 60_000 });
+  await page.locator(".pv").scrollIntoViewIfNeeded();
   await page.waitForTimeout(1_400);
   await page.screenshot({ path: path.join(artifacts, "vistaglass-model-journey.png") });
-  await page.getByRole("button", { name: "Roofline", exact: true }).click();
+  await page.locator(".pv-stops button", { hasText: "Roofline" }).click();
   await page.waitForTimeout(reviewPause);
-  await page.getByRole("button", { name: "Ceremony aisle", exact: true }).click();
+  await page.locator(".pv-stops button", { hasText: "Ceremony aisle" }).click();
   await page.waitForTimeout(reviewPause);
 
   // returning to the arrival page must not replay the film

@@ -121,3 +121,6 @@ artifacts/round-05/studies/pass-two/*
 !artifacts/round-05/studies/pass-two/mobile-proposal.jpg
 *.local.cjs
 *.local
+
+# round-10 verification recordings are generated on demand
+artifacts/round-10/video/

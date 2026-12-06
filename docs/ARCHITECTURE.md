@@ -65,7 +65,7 @@ The server listens on `127.0.0.1:4000`. Vite proxies `/api` from `127.0.0.1:5173
 
 ## Frontend
 
-- `/` is the cinematic arrival and concierge: a 12-second Blender-rendered film that opens once per session and can be skipped from its first frame, the hero, film grain, scroll cue, dusk editorial chapter, a guided concierge that calls the API for a real estimate, editorial estate narrative, six actual spaces, proposal invitation, practical terms and closing image.
+- `/` is the cinematic arrival and concierge: a 7.6-second Blender-rendered film that opens once per session on wide screens and can be skipped from its first frame, the hero, film grain, scroll cue, dusk editorial chapter, a guided concierge that calls the API for a real estimate, editorial estate narrative, six actual spaces, proposal invitation, practical terms and closing image.
 - `/estate` is the estate experience: identity narrative, atmosphere facts, the 3D spatial rotunda and overnight accommodation.
 - `/model` is a real three-dimensional model of the pavilion: the cinematic Blender scene exported to a Draco-compressed GLB and drawn with three.js. The route is lazy-loaded so three.js never enters the landing bundle. See [CINEMATIC.md](CINEMATIC.md).
 - `/packages` is the package explorer: six published packages, up to three selected for a side-by-side comparison, and proposal handoff.
@@ -87,7 +87,7 @@ Original production assets live under `Production/Assets` and are never modified
 
 Cinematic delivery assets live in `apps/web/public/cinema/`: VP9 WebM, H.264 MP4 and a WebP/JPEG poster, produced by `artifacts/cinematic/encode.sh` from the rendered frame sequence. The raw frames are never committed.
 
-The interactive model is `apps/web/public/models/vistaglass-pavilion.glb` (3.16 MB, Draco), produced by `artifacts/cinematic/export_glb.py`. Its decoder lives in `apps/web/public/draco/` so the page needs no CDN, with the Apache-2.0 notice beside it.
+The interactive model is the Round 09 pavilion at `apps/web/public/atelier-assets/vistaglass-pavilion-09.glb` (1,247,940 bytes, Draco, 72 meshes / 275,596 triangles), drawn by `apps/web/src/atelier/AtelierModel.tsx`. Its decoder lives in `apps/web/public/atelier-assets/draco/` so the page needs no CDN, with the three.js Draco licence beside it. The earlier Round 05 GLB described by `artifacts/cinematic/export_glb.py` was retired from the app in Round 10; see [ROUND-10-PAVILION.md](ROUND-10-PAVILION.md).
 
 ## Testing layers
 
